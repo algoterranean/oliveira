@@ -12,6 +12,13 @@
 \fi
 \usepackage{booktabs,tabularx,enumitem,fancyhdr,xcolor,microtype}
 \definecolor{ink}{HTML}{184C78}
+% Figure colors, checked for color-vision deficiency and for 3:1 contrast on white.
+\definecolor{vizblue}{HTML}{2370CD}
+\definecolor{vizorange}{HTML}{D9531E}
+\definecolor{vizteal}{HTML}{00997A}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,patterns,shapes.geometric,
+  decorations.pathreplacing,backgrounds}
 \usepackage[colorlinks=true,allcolors=ink,bookmarksnumbered=true,
  pdftitle={Feasibly Constructive Circuit Lower Bounds in PV1: Parity and Monotone Clique via Deterministic Compression},
  pdfauthor={Patrick Sullivan},
@@ -32,8 +39,6 @@
 \newcommand{\eval}{\operatorname{Eval}}
 \newcommand{\F}{\mathcal F}
 \newcommand{\supp}{\mathcal S}
-\newcommand{\NP}{\mathsf{NP}}
-\newcommand{\PP}{\mathsf{P}}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
@@ -42,10 +47,12 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small Feasible circuit lower bounds in \PV}
-\fancyhead[R]{\small\href{\artifact}{Lean 4 formalization}}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \setlength{\emergencystretch}{1.4em}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.75}
 \raggedbottom
 \widowpenalty=8000
 \clubpenalty=8000
@@ -62,57 +69,55 @@ Parity and Monotone Clique via Deterministic Compression\par}
 \vspace{11pt}
 {\normalsize Revised 20 December 2026\par}
 \vspace{6pt}
-{\small\href{\artifact}{Lean 4 proofs (access required)}\quad$\cdot$\quad
-\href{\repo}{\texttt{github.com/algoterranean/oliveira}}\par}
+{\small\href{\repo}{\texttt{github.com/algoterranean/oliveira}}\par}
 \end{center}
 
 \begin{abstract}
-We give deterministic counterexample algorithms for two circuit lower bounds
-in Cook's theory \PV{} and formalize the results in Lean~4. For every fixed
-depth and polynomial gate bound, the first algorithm finds an input on which a
-Boolean circuit disagrees with parity. Signed sunflower compression reduces
-local supports to polylogarithmic size. Two integer scores select a common set
-of free variables and fix the remaining coordinates so that every compression
-is exact on the resulting subcube. For monotone circuits, link bounds control
-the number of lost positive tests, and simultaneous coloring requests give a
-negative test whenever the output approximator is nonempty. This recovers
-the classical binary gate lower bound $\Omega_k((n/\log n)^k)$ for fixed
-$k$-clique. Lean verifies the existence of finite first-order derivations
-from an encoding of Jeřábek's presentation of \PV{} and relates the resulting
-sentences to ordinary circuits. The development also covers fixed-modulus
-targets and monotone gates of arbitrary finite fan-in. Section~\ref{sec:lean}
-identifies the checked statements, implementation choices and reproduction
-commands.
+We give deterministic algorithms that find counterexamples for two lower
+bounds on circuits, and we prove in Cook's theory \PV{} that these algorithms
+are correct. We also formalize the results in Lean~4. For every fixed depth
+and every polynomial bound on the number of gates, the first algorithm finds
+an input on which a Boolean circuit disagrees with $\parity$. The algorithm
+uses signed sunflower compression to reduce local supports to
+polylogarithmic size. Two integer scores are then used to select a common set
+of free variables and to fix the remaining coordinates. With these choices,
+every compression is exact on the resulting subcube. For monotone circuits, link
+bounds limit the number of positive tests that are lost. Simultaneous
+coloring requests give a negative test whenever the output approximator is
+nonempty. This recovers the classical lower bound $\Omega_k((n/\log n)^k)$
+for $\clique_k$ with fixed $k$ on circuits with binary gates. Lean verifies
+that the resulting sentences have finite first-order derivations from an
+encoding of Jeřábek's presentation of \PV{}. The formalization also connects
+these sentences to ordinary circuits. It covers targets with a fixed modulus
+and monotone gates of arbitrary finite fan-in as well.
 \end{abstract}
 
 \noindent\textbf{Keywords}\enspace bounded arithmetic, proof complexity, circuit lower bounds,
 derandomization, sunflower compression, feasible witnessing, Lean.
 
 \section{Introduction and statements of results}\label{sec:intro}
-The ordinary lower bounds for parity against constant-depth AND/OR/NOT
-circuits and for clique against monotone circuits are classical. Their
-constructive content in weak arithmetic is a different question. A
-polynomial-time algorithm can find a counterexample on every standard input.
-To prove its correctness in \PV{}, one must also justify the computation
-using the definitions and induction available in that theory.
+We prove in Cook's theory \PV{} that small constant-depth circuits fail to
+compute $\parity$ and that small monotone circuits fail to compute
+$\clique_k$. For each of these lower bounds, a deterministic polynomial-time
+algorithm finds an input on which a given small circuit errs. The lower
+bounds themselves are classical, but their constructive content in weak
+arithmetic is a different question. A polynomial-time algorithm may find a
+counterexample on every standard input. A proof of its correctness in \PV{}
+must also justify the computation with the definitions and the induction
+that are available in that theory.
 
-Müller and Pich formalize succinct lower bounds in $\mathrm{APC}_1$ using
-approximate counting~\cite{MP20}. Their monotone-clique argument admits a
-randomized counterexample algorithm. They ask about deterministic witnessing.
-Oliveira~\cite[Problems 4.3 and 4.4]{Oliveira} asks whether \PV{} proves
-fixed-polynomial lower bounds for parity and fixed-size clique in the respective
-circuit classes. Chen, Li, Oliveira and Williams~\cite[Theorem 1.7]{CLOW}
-already prove the worst-case parity result in \PV{} by a deterministic switching
-argument. We give a compression proof that shares its selection method with
-the clique construction and admits a machine-checked formalization.
+The problem numbers in the theorem names refer to Oliveira's
+survey~\cite{Oliveira}. Section~\ref{sec:prior} compares the results with
+earlier work.
 
-Throughout, each fixed depth, exponent and clique size is an external standard
-integer. These results form a family of statements, one for each such choice.
-The input length is $n=|z|$ for a supplied word $z$. Put $L=|n|$, the binary
-length of $n$. Assignments and graphs have prescribed widths, preserving
-leading zeroes. A valid circuit is a topologically ordered list of gates with a
-designated output. The algorithms are total, with default outputs outside the
-advertised input conditions.
+Throughout the paper, each fixed depth, exponent and clique size is an
+external standard integer. The results therefore form a family of statements,
+with one statement for each such choice. The input length is $n=|z|$ for a
+supplied word $z$. Put $L=|n|$, which is the binary length of $n$.
+Assignments and graphs have prescribed widths, so leading zeroes are kept. A
+valid circuit is a topologically ordered list of gates with a designated
+output. The algorithms are total. Outside the stated input conditions, they
+return default outputs.
 
 \begin{theorem}[Parity, Problem 4.3]\label{thm:par}
 For every fixed $d,\ell\ge1$ there are a standard threshold $n_0$ and a
@@ -123,18 +128,18 @@ closure of
  \ \Longrightarrow\
  \eval(C,R_{d,\ell}(z,C))\ne\parity_n(R_{d,\ell}(z,C)).
 \]
-Here $\mathrm{AC}$ checks at most $n^\ell$ internal gates, unbounded fan-in
-AND and OR, unary NOT, and AND/OR depth at most $d$ at every wire.
-The refuter returns an $n$-bit assignment.
+Here $\mathrm{AC}$ checks four conditions: at most $n^\ell$ internal gates,
+AND and OR gates with unbounded fan-in, unary NOT gates, and AND/OR depth at
+most $d$ at every wire. The refuter returns an $n$-bit assignment.
 \end{theorem}
 
 The existential lower bound also holds when only the output has bounded
-depth. Section~\ref{sec:lean} explains how to handle deeper unused gates.
+depth. Section~\ref{sec:lean} explains how deeper unused gates are handled.
 
 \begin{theorem}[Fixed-size monotone clique]\label{thm:clique}
-For each fixed $k\ge3$ there are standard integers $c_k,n_k$ and a
-polynomial-time function $R_k$ such that \PV{} proves the universal closure
-of the following implication, where $s$ counts the binary gates of $C$.
+Fix $k\ge3$, and let $s$ be the number of binary gates of $C$. There are
+standard integers $c_k,n_k$ and a polynomial-time function $R_k$ such that
+\PV{} proves the universal closure of the following implication.
 \[
 \begin{aligned}
 n=|z|\ge n_k\ \land\ \mathrm{Mon}(C,n)\ \land\ c_k s L^k<n^k
@@ -142,86 +147,147 @@ n=|z|\ge n_k\ \land\ \mathrm{Mon}(C,n)\ \land\ c_k s L^k<n^k
  \eval(C,R_k(z,C))&\ne\clique_k(R_k(z,C)).
 \end{aligned}
 \]
-Here $\mathrm{Mon}$ checks a binary AND/OR circuit with input edge variables
-of a simple undirected $n$-vertex graph and optional constants. The output is
-a simple graph.
+Here $\mathrm{Mon}$ checks that $C$ is a circuit of binary AND and OR gates.
+Its inputs are the edge variables of a simple undirected graph on $n$
+vertices, together with optional constants. The refuter returns a simple
+graph.
 \end{theorem}
 
 The construction returns either a single $k$-clique with all other vertices
 isolated or a complete multipartite graph specified by a $(k-1)$-coloring.
 
 \begin{corollary}[Monotone circuits, Problem 4.4]\label{cor:clique}
-For each fixed $\ell\ge1$, $k=\max(2,\ell)+1$ suffices for a \PV{} proof
-that, for all sufficiently large length parameters $n$, every monotone binary
-circuit with at most $n^\ell$ gates fails to compute $\clique_k$.
-For arbitrary finite fan-in, $k=\ell+\max(2,\ell)+2$ suffices.
+Fix $\ell\ge1$ and put $k=\max(2,\ell)+1$. Then \PV{} proves that, for all
+sufficiently large length parameters $n$, every monotone circuit with at most
+$n^\ell$ binary gates fails to compute $\clique_k$. For arbitrary finite
+fan-in, the value $k=\ell+\max(2,\ell)+2$ suffices.
 \end{corollary}
 
-\paragraph{Prior work and scope.}
-The size bound in Theorem~\ref{thm:clique} is the classical fixed-$k$ bound
-recorded by Rossman~\cite[Theorem 3.1]{Rossman}, following Razborov and
-Alon--Boppana~\cite{Raz,AB}. Agrawal et al.~\cite[Section 4.1]{Agrawal}
-give a feasible switching construction for \AC{} and credit earlier unpublished
-work of Ajtai and Wigderson. Gopalan, Meka and Reingold~\cite{GMR} use
-sunflower sparsification for narrow DNFs. Our focus is the signed-link and
-exact-score construction and its formal verification.
+Figure~\ref{fig:pipeline} shows how the steps of the proof fit together.
 
-A 2017 draft of Müller and Pich~\cite{MP17} asserts a scaled-down \PV{}
-monotone lower bound with clique size $20\ell^3$ and identifies the problem
-of efficiently generating a suitable negative graph. Their revised paper
-\cite{MP20} and Oliveira's survey~\cite{Oliveira} formulate the constructive
-and provability questions. We make no priority claim for either question.
-The results concern restricted circuits and give no separation of
-bounded-arithmetic theories or of $\PP$ and $\NP$.
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize,
+  stage/.style={draw=ink,line width=0.8pt,rounded corners=3pt,fill=vizblue!7,
+    text width=2.6cm,align=center,minimum height=2.8cm,inner sep=3pt,
+    execute at begin node={\hyphenpenalty=10000}},
+  arr/.style={-{Stealth[length=5pt]},ink,line width=0.9pt},
+]
+\node[stage] (s1) {\textbf{Shared lemmas}\\[2pt] scores, link compression,
+  block selection\\[2pt] Section~\ref{sec:lemmas}};
+\node[stage,right=0.4cm of s1] (s2) {\textbf{Refuters}\\[2pt] restriction
+  rounds and two-branch tests\\[2pt]
+  Sections~\ref{sec:parity}--\ref{sec:clique}};
+\node[stage,right=0.4cm of s2] (s3) {\textbf{Verification in \PV{}}\\[2pt]
+  bounded scans with open invariants\\[2pt] Section~\ref{sec:formal}};
+\node[stage,right=0.4cm of s3] (s4) {\textbf{Finite derivations}\\[2pt]
+  interpretation in models, then completeness\\[2pt]
+  Section~\ref{sec:transfer}};
+\node[stage,right=0.4cm of s4] (s5) {\textbf{Lower bounds}\\[2pt] in every
+  model and for ordinary circuits\\[2pt] Section~\ref{sec:lean}};
+\foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5} \draw[arr] (\a) -- (\b);
+\draw[decorate,decoration={brace,mirror,amplitude=5pt},gray!70!black,
+    line width=0.7pt]
+  ($(s2.south west)+(0.05,-0.12)$) -- node[below=6pt,black]{general
+  criterion: Proposition~\ref{prop:script}}
+  ($(s3.south east)+(-0.05,-0.12)$);
+\end{tikzpicture}
+\caption{The proof has five steps. The refuters for $\parity$ and $\clique_k$
+use the shared lemmas of Section~\ref{sec:lemmas}. Bounded scans verify the
+refuters in \PV{}, and the completeness theorem turns the verified statements
+into finite derivations. The last step gives the lower bounds in every model
+of the fragment and for ordinary circuits. Proposition~\ref{prop:script}
+gives a general criterion for the second and third steps. Lean~4 checks a
+formal version of each step, and Section~\ref{sec:variants} compares the
+formal versions with the paper.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Prior Work}\label{sec:prior}
+Müller and Pich use approximate counting to formalize succinct lower bounds
+in $\mathrm{APC}_1$~\cite{MP20}. Their argument for monotone clique gives a
+randomized algorithm that finds counterexamples. They ask about deterministic
+witnessing. Oliveira~\cite[Problems 4.3 and 4.4]{Oliveira} asks whether \PV{}
+proves fixed-polynomial lower bounds for $\parity$ and for $\clique_k$ with
+fixed $k$ in the respective circuit classes. Chen, Li, Oliveira and
+Williams~\cite[Theorem 1.7]{CLOW} already prove the worst-case result for
+parity in \PV{} with a deterministic switching argument. We prove
+Theorem~\ref{thm:par} by compression instead. This proof shares its selection
+method with the clique construction, and it has a machine-checked
+formalization.
+
+The size bound in Theorem~\ref{thm:clique} is the classical bound for fixed
+$k$. Rossman records this bound~\cite[Theorem 3.1]{Rossman}, following
+Razborov and Alon--Boppana~\cite{Raz,AB}. Agrawal et
+al.~\cite[\mbox{Section~4.1}]{Agrawal} give a feasible switching construction for
+\AC{}, and they credit earlier unpublished work of Ajtai and Wigderson.
+Gopalan, Meka and Reingold~\cite{GMR} use sunflower sparsification for narrow
+DNFs. Our focus is the construction with signed links and exact scores,
+together with its formal verification.
+
+In a 2017 draft~\cite{MP17}, Müller and Pich state a scaled-down monotone
+lower bound in \PV{} with clique size $20\ell^3$. They also identify the
+problem of generating a suitable negative graph efficiently. The questions
+about constructive content and about provability are formulated in their
+revised paper~\cite{MP20} and in Oliveira's survey~\cite{Oliveira}. We make
+no priority claim for either question.
+
+The \textbf{scope} of the results is limited to restricted circuits. The
+results give no separation of bounded-arithmetic theories.
 
 \section{Preliminaries and common constructive lemmas}\label{sec:lemmas}
-Write $[m]=\{0,\ldots,m-1\}$. A signed term is a consistent set of literals
-(at most one literal on each variable). Its value is their conjunction. The
-empty term is true and an empty family of terms is false. For unsigned
-terms the analogous objects are sets of vertices, interpreted as cliques in
-Section~\ref{sec:clique}. We use sets as sorted, duplicate-free explicit lists.
-A family is also duplicate-free. When reporting an ordered pair of terms, we
-count occurrences by their positions in the two lists.
+Write $[m]=\{0,\ldots,m-1\}$. A \emph{signed term} is a consistent set of
+literals, which means that it has at most one literal on each variable. Its
+value is the conjunction of its literals. The empty term is true, and an
+empty family of terms is false. For unsigned terms, the analogous objects are
+sets of vertices. In Section~\ref{sec:clique}, these sets are interpreted as
+cliques. We represent sets as explicit lists that are sorted and free of
+duplicates. A family is also free of duplicates. When we report an ordered
+pair of terms, we count occurrences by their positions in the two lists.
 
 \subsection{Exact local-error scores}
 \begin{lemma}[Integer selection principle]\label{lem:score}
-Let a sequence of $N$ choices have explicitly listed alphabets $A_i$ with
-positive integer weights $w_{i,c}$. Let $D_j=\prod_{i=j+1}^N W_i$, where
-$W_i=\sum_{c\in A_i}w_{i,c}$. Let $B_1,\ldots,B_M$ be bad predicates on
-completed choices. Suppose nonnegative integer estimators $H_r(a)$ on
-prefixes satisfy
+Let a sequence of $N$ choices have explicitly listed alphabets $A_i$, with a
+positive integer weight $w_{i,c}$ for each letter $c$. Let
+$D_j=\prod_{i=j+1}^N W_i$, where $W_i=\sum_{c\in A_i}w_{i,c}$. Let
+$B_1,\ldots,B_M$ be bad predicates on completed choices. Suppose that
+nonnegative integer estimators $H_r(a)$ on prefixes satisfy
 \begin{equation}\label{eq:score}
 \sum_r H_r(\varnothing)<D_0,\quad
 \sum_{c\in A_{j+1}}w_{j+1,c}H_r(ac)\le H_r(a),\quad
 B_r(a)\ \text{at }j=N\ \Longrightarrow\ H_r(a)\ge1.
 \end{equation}
-Then choosing a successor with total score $H=\sum_r H_r$ smaller than
-$D_{j+1}$ yields a completed choice satisfying none of the bad predicates.
-If all represented arrays, integer bit widths, estimator computations and scans
-have polynomial bounds, and the displayed identities and inequalities are
-verified in \PV{}, so is the construction.
+At each step, choose a successor whose total score $H=\sum_r H_r$ is smaller
+than $D_{j+1}$. This process yields a completed choice that satisfies none of
+the bad predicates. Suppose also that all represented arrays, bit widths of
+integers, computations of estimators and scans have polynomial bounds. If the
+displayed identities and inequalities are verified in \PV{}, then the
+construction is also verified in \PV{}.
 \end{lemma}
 \begin{proof}
-If $H(a)<D_j=W_{j+1}D_{j+1}$, it is impossible that every successor have
-score at least $D_{j+1}$. The weighted sum would be at least $D_j$. Select
-the first valid successor by a scan. At completion $D_N=1$ and the
-nonnegative integer $H(a)$ is zero, which excludes every bad predicate.
-The invariant compares two computed integers and is open.
+Suppose that $H(a)<D_j=W_{j+1}D_{j+1}$. If every successor had score at
+least $D_{j+1}$, then the weighted sum of the successor scores would be at
+least $D_j$. This contradicts the second condition in~\eqref{eq:score},
+because $H(a)<D_j$. A scan therefore finds a valid successor, and the
+algorithm selects the first one. At completion, $D_N=1$, so the nonnegative
+integer $H(a)$ is zero. By the third condition, no bad predicate holds. The
+invariant compares two computed integers, so it is an open formula.
 \end{proof}
 
-This is the conditional-expectation or pessimistic-estimator technique
-\cite{Raghavan} with explicit feasible verification premises. In applications
-we sometimes keep a constant threshold by using a common scaling in place
-of the decreasing denominator $D_j$.
+Lemma~\ref{lem:score} is the method of conditional expectations, or of
+pessimistic estimators~\cite{Raghavan}, with explicit premises for feasible
+verification. In some applications, we keep a constant threshold by using a
+common scaling in place of the decreasing denominator $D_j$.
 
 \begin{lemma}[Simultaneously satisfying disjoint alternatives]\label{lem:petal}
-Fix $q\ge2$, $w\ge1$ and $Q=q^w$. Suppose $M<2^u$ requests each list
-$p=Qu$ alternatives. An alternative prescribes colors in $[q]$ on at most
-$w$ distinct coordinates outside a reserved set. Within a request the
-coordinate supports of its alternatives are pairwise disjoint. Across requests
-arbitrary overlap is permitted. There is a deterministic assignment realizing
-at least one alternative of every request, using time polynomial in the
-explicit input and number of coordinates.
+Fix $q\ge2$, $w\ge1$ and $Q=q^w$. Suppose that each of $M<2^u$ requests
+lists $p=Qu$ alternatives. An alternative prescribes colors in $[q]$ on at
+most $w$ distinct coordinates outside a reserved set. Within a request, the
+supports of the alternatives are pairwise disjoint. Supports in different
+requests may overlap arbitrarily. Then a deterministic algorithm finds an
+assignment that realizes at least one alternative of every request. Its
+running time is polynomial in the explicit input and in the number of
+coordinates.
 \end{lemma}
 \begin{proof}
 For a partial assignment $a$, let $d_T$ count the unspecified coordinates
@@ -235,251 +301,453 @@ q^{w-d_T},& a\text{ is compatible with }T,\\
 \qquad f_T(a)=Q-g_T(a),\qquad
 H(a)=\sum_D\prod_{T\in D} f_T(a).
 \]
-Initially every factor is at most $Q-1$. The fixed integer inequality
-$2(Q-1)^Q\le Q^Q$ follows from the first two binomial terms of
-$Q^Q=((Q-1)+1)^Q$. Hence
+Initially, every factor is at most $Q-1$. The fixed integer inequality
+$2(Q-1)^Q\le Q^Q$ follows from the first two terms of the binomial expansion
+of $Q^Q=((Q-1)+1)^Q$. Hence
 \[
  H(\varnothing)\le M(Q-1)^p < 2^u(Q-1)^{Qu}\le Q^p.
 \]
-For a coordinate assigned next, $\sum_{c<q}f_T(ac)=q f_T(a)$. If it
-occurs in a compatible alternative, precisely one color multiplies $g_T$
-by $q$ and the others make it zero. If it does not occur or is already
-incompatible, the identity is immediate. In any request at most one factor
-depends on that coordinate. Factoring out all other factors yields
-$\sum_{c<q} H(ac)=qH(a)$. Choose a minimum-score color. At completion, an
-unrealized request contributes $Q^p$ because all its factors equal $Q$.
-This contradicts $H<Q^p$.
+Let $c$ range over the colors of the coordinate that is assigned next. Then
+$\sum_{c<q}f_T(ac)=q f_T(a)$ for every alternative $T$. If the coordinate
+occurs in $T$ and $T$ is compatible, then exactly one color multiplies $g_T$
+by $q$, and the other colors make $g_T$ zero. If the coordinate does not
+occur in $T$, or if $T$ is already incompatible, then the identity is
+immediate. In any request, at most one factor depends on that coordinate.
+Factoring out all other factors therefore gives $\sum_{c<q} H(ac)=qH(a)$.
+The algorithm chooses a color of minimum score, so the score never
+increases. At completion, an unrealized request contributes $Q^p$, because
+all of its factors equal $Q$. This contradicts $H<Q^p$.
 
-All factors have constant bit width. A product takes at most $1+p|Q|$
-bits and a sum adds $1+|M|$ bits. A direct scan of compatibility, followed
-by multiplication and summation, computes each child score. It needs no
-division, probability oracle or enumeration of full assignments. For the
-empty request list color every unreserved coordinate zero.
+All factors have constant bit width. A product takes at most $1+p|Q|$ bits,
+and a sum adds $1+|M|$ bits. Each child score is computed by a direct scan of
+compatibility, followed by multiplication and summation. This computation
+needs no division, no probability oracle and no enumeration of full
+assignments. For an empty list of requests, color every unreserved
+coordinate zero.
 \end{proof}
 
 \subsection{Signed and unsigned link compression}
 For terms of size $i$, write $\F_i[U]=\{S\in\F_i:U\subseteq S\}$. In the
-signed case containment means matching literals. The residual support of
-$S$ relative to $U$ is the set of variables of $S\setminus U$. For unsigned
-terms use the vertices themselves.
+signed case, containment means that the literals match. The \emph{residual
+support} of $S$ relative to $U$ is the set of variables of $S\setminus U$.
+For unsigned terms, the residual support is the set of vertices in
+$S\setminus U$.
 
 \begin{lemma}[Constructive link compression]\label{lem:link}
-Fix a positive width $w$, integer $P\ge2$, and $A=2wP$. Given a family of
-consistent signed terms (or unsigned sets) of width at most $w$, one can
-repeatedly replace $P$ terms by a common core so that their nonempty
-residual supports are pairwise disjoint. The procedure terminates in a
-family satisfying
+Fix a positive width $w$, an integer $P\ge2$, and $A=2wP$. Take a family of
+consistent signed terms, or of unsigned sets, with width at most $w$. One can
+repeatedly replace $P$ terms by a common core, where the residual supports of
+the $P$ terms relative to the core are nonempty and pairwise disjoint. This
+procedure terminates in a family that satisfies
 \begin{equation}\label{eq:link}
  |\F_i[U]|\le A^{i-|U|}\qquad (0\le |U|\le i\le w).
 \end{equation}
 The final family has at most $(w+1)A^w$ terms. Each replacement strictly
-decreases the family size and can be recorded in an explicit log.
+decreases the size of the family, and each replacement can be recorded in an
+explicit log.
 \end{lemma}
 \begin{proof}
-Pick a violation for some size $i$ with $|U|$ maximal for that size.
-Since distinct terms have at most one occurrence, $h=i-|U|\ge1$. For
-every outside variable $v$, at most $2A^{h-1}$ terms of the link contain
-$v$. Bound the two possible signed extensions separately by maximality.
-The unsigned case needs only one. Greedily select pairwise disjoint
-nonempty residual supports. If fewer than $P$ are selected, their union
-has at most $(P-1)w$ variables and meets every residual support, including
-the selected ones. Counting incidences gives
+Pick a violation of~\eqref{eq:link} for some size $i$, with $|U|$ maximal for
+that size. Since each term occurs at most once, $h=i-|U|\ge1$. Every variable
+$v$ outside $U$ is contained in at most $2A^{h-1}$ terms of the link. To see
+this, use the maximality of $|U|$ to bound each of the two possible signed
+extensions of $U$ by $v$ separately. The unsigned case needs only one
+extension. Next, greedily select pairwise disjoint nonempty residual
+supports. Suppose that fewer than $P$ supports are selected. Then their union
+has at most $(P-1)w$ variables, and it meets every residual support,
+including the selected ones. Counting incidences gives
 \[
  |\F_i[U]|\le 2(P-1)wA^{h-1}<A^h,
 \]
-a contradiction. Replace the selected terms by $U$ and delete duplicates.
-Taking $U=\varnothing$ in the terminal invariant yields the size bound.
-There are at most as many replacements as initial terms. Only occurring
-keys (subsets of existing terms) need testing. Any other key has zero
-link count. For fixed $w$ these are polynomial-size scans.
+which contradicts the choice of $U$ as a violation. So at least $P$ supports
+are selected. Replace the selected terms by $U$ and delete duplicates. Taking
+$U=\varnothing$ in the final invariant gives the size bound. The number of
+replacements is at most the number of initial terms. Only the keys that
+occur, namely the subsets of existing terms, need to be tested. Any other key
+has a link count of zero. For fixed $w$, these tests are scans of polynomial
+size.
 \end{proof}
 
-For signed terms, whenever one removed petal has been fixed to satisfy all
-its literals, the replacement by the core preserves the disjunction on every
-completion of the restriction. Each removed term implies the core. If the
-core holds, the fully satisfied petal witnesses one removed term. The core's
-variables need not be assigned. In the clique interpretation the analogous
-property will be required only on the chosen negative graph.
+For signed terms, suppose that the restriction fixes one removed petal so
+that all of its literals are satisfied. Then replacing the terms by the core
+preserves the disjunction on every completion of the restriction. Each
+removed term implies the core. Conversely, if the core holds, then the fully
+satisfied petal gives one removed term that holds. The variables of the core
+need not be assigned. In the clique interpretation, the analogous property is
+needed only on the chosen negative graph. Figure~\ref{fig:sunflower} shows
+one replacement.
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[font=\small]
+\begin{scope}
+  \foreach \a/\i in {90/1,162/2,234/3,306/4,18/5} {
+    \ifnum\i=2
+      \filldraw[draw=vizteal,fill=vizteal!30,line width=0.9pt,rotate=\a]
+        (1.0,0) ellipse (1.1 and 0.42);
+      \fill[vizteal!55!black] (\a:1.3) circle (1.7pt) (\a:1.72) circle (1.7pt);
+    \else
+      \filldraw[draw=vizorange,fill=vizorange!12,line width=0.9pt,rotate=\a]
+        (1.0,0) ellipse (1.1 and 0.42);
+      \fill[vizorange!75!black] (\a:1.3) circle (1.7pt) (\a:1.72) circle (1.7pt);
+    \fi
+    \node at (\a:2.42) {$D_\i$};
+  }
+  \filldraw[draw=vizblue,fill=vizblue!15,line width=1pt] (0,0) circle (0.6);
+  \fill[vizblue!70!black] (-0.2,0.12) circle (1.7pt) (0.2,-0.12) circle (1.7pt);
+  \node[below=1pt] at (0,-0.12) {$U$};
+  \node[align=left,anchor=east,font=\footnotesize] at (-2.3,1.55)
+    {fixed true by\\ the restriction};
+  \draw[-{Stealth[length=4pt]},ink,thin] (-2.3,1.45) to[bend right=15] (162:1.95);
+  \node[font=\footnotesize] at (0,-3.0) {(a) $P$ terms $S_j=U\cup D_j$};
+\end{scope}
+\draw[-{Stealth[length=6pt]},ink,line width=1pt] (3.0,0)
+  -- node[above,font=\footnotesize]{replace} (4.4,0);
+\begin{scope}[xshift=5.6cm]
+  \filldraw[draw=vizblue,fill=vizblue!15,line width=1pt] (0,0) circle (0.6);
+  \fill[vizblue!70!black] (-0.2,0.12) circle (1.7pt) (0.2,-0.12) circle (1.7pt);
+  \node[below=1pt] at (0,-0.12) {$U$};
+  \node[font=\footnotesize] at (0,-3.0) {(b) the single term $U$};
+\end{scope}
+\end{tikzpicture}
+\caption{Link compression replaces $P$ terms by their common core. (a) The
+terms $S_j=U\cup D_j$ share the core $U$, and their petals $D_j$ are pairwise
+disjoint. (b) After the replacement, the family contains the single term $U$.
+Each removed term implies $U$. If the restriction makes one petal fully true,
+then $U$ also implies a removed term, so the disjunction does not change.}
+\label{fig:sunflower}
+\end{figure}
 
 \subsection{Sparse free-coordinate selection}
 \begin{lemma}[Explicit block selection]\label{lem:block}
-Let $m$ be the number of active coordinates, $b=\lfloor\sqrt m\rfloor\ge1$,
-and $\supp$ a listed collection of supports. Fix $t\ge1$. Partition the
-first $b^2$ active coordinates into $b$ consecutive blocks of $b$ coordinates
-(the tail will not be free). If
+Let $m$ be the number of active coordinates, let
+$b=\lfloor\sqrt m\rfloor\ge1$, and let $\supp$ be a listed collection of
+supports. Fix $t\ge1$. Partition the first $b^2$ active coordinates into $b$
+consecutive blocks of $b$ coordinates. The remaining active coordinates will
+not be free. Suppose that
 \[
  \sum_{S\in\supp}\binom{|S|}{t}<b^t,
 \]
-then a polynomial-time algorithm, for fixed $t$, chooses one free coordinate
-per block so that every support contains fewer than $t$ chosen coordinates.
+Then, for fixed $t$, a polynomial-time algorithm chooses one free coordinate
+in each block so that every support contains fewer than $t$ chosen
+coordinates.
 \end{lemma}
 \begin{proof}
-List every $t$-subset of each support contained in the blocks and meeting
-distinct blocks. Duplicates between supports may be counted. Each event
-requires a specified choice in each of its $t$ blocks. Give the event weight
-zero if incompatible with a prefix of block choices, and $b^j$ otherwise,
-where $j$ counts its already chosen blocks. Initially the total score is
-the count of listed events, strictly below $b^t$. For the next block the
-sum of the $b$ child scores is $b$ times the parent score. An event involving
-that block has one compatible child whose score is multiplied by $b$.
-An irrelevant block gives $b$ unchanged children. This includes already
-incompatible events. A minimum-score choice preserves the strict bound.
-At completion a realized event contributes $b^t$, which is impossible.
-Any support with at least $t$ selected variables would contain one of the
-listed events. Fixed-$t$ tuple enumeration and exact integer arithmetic give
-the stated complexity.
+For each support, list every $t$-subset that lies in the blocks and meets $t$
+distinct blocks. Each such subset is an \emph{event}. A subset that lies in
+several supports may be counted more than once. An event requires a
+specified choice in each of its $t$ blocks. Give an event weight zero if it
+is incompatible with the current prefix of block choices. Otherwise, give it
+weight $b^j$, where $j$ is the number of its blocks that are already chosen.
+Initially, the total score is the number of listed events, which is strictly
+below $b^t$. For the next block, the sum of the $b$ child scores is $b$ times
+the parent score. To see this, consider an event that involves that block and
+is still compatible. Exactly one child is compatible with it, and in that
+child its score is multiplied by $b$. In the other children its score is
+zero. An event that does not involve the block keeps the same score in all
+$b$ children. An event that is already incompatible has score zero in every
+child. Choosing a child of minimum score therefore keeps the score strictly
+below $b^t$. At completion, a realized event would contribute $b^t$, which is
+impossible. Any support with at least $t$ selected coordinates would contain
+a listed event. Enumerating tuples for fixed $t$ and exact integer arithmetic
+give the stated running time.
 \end{proof}
 
 \section{Deterministic restriction and refutation for parity}\label{sec:parity}
-We prove the algorithmic part of Theorem~\ref{thm:par}.
-Section~\ref{sec:formal} describes its formalization. We compress one gate
-layer at a time, retaining a globally shared set of free variables. A gate can
-use any earlier layer. Sharing is preserved and no subcircuit is unfolded.
-The construction of all logs at a layer precedes the selection of free
-variables and the assignment of other variables.
+We prove the algorithmic part of Theorem~\ref{thm:par} in this section, and
+Section~\ref{sec:formal} describes its formalization. The construction
+compresses one layer of gates at a time. It keeps a single set of free
+variables that all gates share. A gate can use any earlier layer. Shared
+gates stay shared, and no subcircuit is unfolded. At each layer, all logs are
+built before the free variables are selected and before the other variables
+are assigned.
 
 \subsection{Normalization and parameters}
-By keeping positive and negative polarities of each gate, push NOT to the
-input literals using De Morgan's laws. Assign AND/OR layers by longest
-path from sources, after bypassing NOT gates. This uses at most twice the
-gate count and a polynomial number of wires after deduplication. It does
-not increase the AND/OR depth beyond $d$. Constants and source outputs
-are permitted. In the finite verification of normalization, store the earlier
-references and both polarities and prove their evaluation identities on an
-arbitrary supplied input by a gate scan.
+First, push the NOT gates to the input literals with De Morgan's laws, and
+keep a positive and a negative polarity of each gate. Then bypass the NOT
+gates, and assign AND/OR layers by the longest path from the sources. After
+deduplication, the result has at most twice as many gates and a polynomial
+number of wires. The AND/OR depth stays at most $d$. Constants are allowed,
+and so are outputs that are sources. For the finite verification of
+normalization, store the earlier references and both polarities. A scan over
+the gates then proves the evaluation identities on an arbitrary supplied
+input.
 
-For fixed $\ell,d$, choose an integer $K$, for instance
-$K=2\max(1,\ell)+5$, allowing the polynomial wire bound and constant
-factors after normalization. Set
+For fixed $\ell$ and $d$, choose an integer $K$ that allows for the
+polynomial bound on wires and for the constant factors after normalization.
+For instance, $K=2\max(1,\ell)+5$ works. Set
 \begin{equation}\label{eq:pars}
  t=2^d(K+2),\quad w=t-1,\quad Q=2^w,\quad
  u=(K+1)L,\quad P=Qu+t,\quad A=2wP.
 \end{equation}
-For sufficiently large $n$ the total count of raw terms, compression steps
-and final supports at each layer is at most $n^K$. Increasing the threshold
-absorbs constants depending on $w,d,\ell$. Each wire gives at most $2^w$
-terms, and each compression decreases the number of terms. The bound
-on $K$ is independent of $w$, so the choice of $t,w$ is not circular.
-The values $P,A$ are $O_{d,\ell}(L+1)$.
+For sufficiently large $n$, each layer has at most $n^K$ raw terms,
+compression steps and final supports in total. Constants that depend on $w$,
+$d$ and $\ell$ are absorbed by increasing the threshold. Each wire gives at
+most $2^w$ terms, and each compression decreases the number of terms. The
+bound on $K$ does not depend on $w$, so the choice of $t$ and $w$ is not
+circular. The values $P$ and $A$ are $O_{d,\ell}(L+1)$.
 
-Let $m_0=n$ and for $1\le j\le d$ let $m_j=\lfloor\sqrt{m_{j-1}}\rfloor$.
-For sufficiently large $n$ these quantities are positive and $m_d>w+q$
-for any fixed $q$ used below. At any stage with $b=m_j$, repeated
-$m_{j-1}<(b+1)^2\le 4b^2$ gives
+Let $m_0=n$, and for $1\le j\le d$ let $m_j=\lfloor\sqrt{m_{j-1}}\rfloor$.
+For sufficiently large $n$, these quantities are positive, and $m_d>w+q$ for
+any fixed $q$, such as the modulus in Corollary~\ref{cor:mod}. At any stage
+with $b=m_j$, applying $m_{j-1}<(b+1)^2\le 4b^2$ repeatedly gives
 \begin{equation}\label{eq:roots}
  n\le 4^{2^d}b^{2^d},\qquad b^t\ge 4^{-2^d(K+2)}n^{K+2}.
 \end{equation}
-Clear denominators in the formalized inequalities. Fixed powers of $L+1$
-are eventually smaller than any positive fixed power of $n$.
-Section~\ref{sec:formal} describes the length-induction proof.
-All thresholds can be chosen as standard numerals. We make no efficiency
-claim about their numerical magnitude.
+The formalized inequalities clear the denominators. Fixed powers of $L+1$
+are eventually smaller than any fixed positive power of $n$.
+Section~\ref{sec:formal} describes the proof of this fact by induction on
+length. All
+thresholds can be chosen as standard numerals. We make no claim that these
+thresholds are small.
 
 \subsection{Layer invariant and raw family construction}
-At the beginning of a layer, earlier gates are represented by a table of
-their Boolean function on at most $w$ active variables, together with a
-sorted support list. A truth table on $w$ bits has at most $2^w$ entries,
-a fixed constant. On every completion of the current restriction the
-represented gate agrees with its actual value. Inputs have either a
-one-variable table or a constant table if already assigned.
+At the beginning of a layer, each earlier gate is represented by a table of
+its Boolean function on at most $w$ active variables. A sorted list of the
+support is stored with the table. A truth table on $w$ bits has at most $2^w$ entries,
+which is a fixed constant. On every completion of the current restriction,
+the represented function agrees with the actual value of the gate. An input
+has a table on one variable, or a constant table if the input is already
+assigned.
 
-For each OR gate in the layer, expand each child's table into its canonical
-DNF. For every accepting row give the conjunction fixing all its listed
-support variables to that row. Form the union of these term lists. For an
-AND gate, make this construction with complemented child tables,
-representing the complement of the AND gate, and complement its final
-value. Each raw list has width at most $w$ and has at most $2^w$ terms
-per incoming wire. Constant functions and zero fan-in use their usual
-Boolean conventions. Remove duplicates and contradictory terms.
+For each OR gate in the layer, expand the table of each child into its
+canonical DNF. Each accepting row gives the conjunction that fixes all listed
+support variables to the values in that row. Take the union of these lists of
+terms. For an AND gate, apply the same construction to the complemented child
+tables. The result represents the complement of the AND gate, so complement
+its final value. Each raw list has width at most $w$, and it has at most
+$2^w$ terms for each incoming wire. Constant functions and gates with zero
+fan-in follow the usual Boolean conventions. Remove duplicate terms and
+contradictory terms.
 
-Apply Lemma~\ref{lem:link} to every raw family. Store for each gate the final
-family and the compression log (core, chosen positions, petals). For every
-final family include the union of its term supports in a collection $\supp$.
-For every compression include the union of its petal supports. A final
-family contains at most $(w+1)A^w$ terms, so each corresponding support has
-size at most $w(w+1)A^w$. A compression contributes at most $wP$
-coordinates. Thus
+Apply Lemma~\ref{lem:link} to every raw family. For each gate, store the
+final family and the compression log. The log records the core, the chosen
+positions and the petals of each compression. Collect supports in a
+collection $\supp$. For every final family, $\supp$ contains the union of the
+supports of its terms. For every compression, $\supp$ contains the union of
+the supports of its petals. A final family contains at most $(w+1)A^w$ terms,
+so its support has size at most $w(w+1)A^w$. A compression contributes at
+most $wP$ coordinates. Thus
 \[
  |\supp|\le n^K,\qquad \max_{S\in\supp}|S|\le B=C_{d,\ell}(L+1)^w
 \]
 for a fixed standard constant $C_{d,\ell}$. The count includes every
-occurrence even if supports repeat. This accounts for the choice of $K$
+occurrence, even when supports repeat. This count explains the choice of $K$
 in~\eqref{eq:pars}.
 
 \subsection{Two restriction steps}
+Each round has two steps, and Figure~\ref{fig:round} shows both of them.
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[font=\small,x=0.68cm,y=0.68cm]
+\tikzset{
+  cellgrid/.pic={
+    \foreach \c in {1,...,5} \foreach \r in {1,...,5}
+      \draw[gray!55,line width=0.4pt] (\c-0.5,-\r+0.5) rectangle (\c+0.5,-\r-0.5);
+    \foreach \c/\r in {1/2,2/4,3/1,4/3,5/5}
+      \fill[vizblue] (\c-0.42,-\r+0.42) rectangle (\c+0.42,-\r-0.42);
+    \foreach \c in {1,...,5}
+      \node[font=\footnotesize,gray!80!black] at (\c,-6.05) {\c};
+    \draw[decorate,decoration={brace,mirror,amplitude=4pt},gray!70!black]
+      (0.5,-6.45) -- (5.5,-6.45);
+    \node[font=\footnotesize] at (3,-7.15) {blocks};
+  },
+}
+\begin{scope}
+  \pic {cellgrid};
+  \foreach \c/\r in {1/4,2/4,3/3,4/1}
+    \draw[vizorange,line width=1.3pt,fill=white] (\c,-\r) circle (0.24);
+  \node[font=\footnotesize] at (3,0.9) {(a) choose free coordinates};
+\end{scope}
+\begin{scope}[xshift=7.6cm]
+  \pic {cellgrid};
+  % A petal that meets a free coordinate.
+  \fill[pattern=north east lines,pattern color=gray!70]
+    (1.58,-1.62) rectangle (2.38,-2.38);
+  \fill[vizblue] (0.58,-1.58) rectangle (1.42,-2.42);
+  \draw[gray!60!black,dashed,line width=1pt,rounded corners=3pt]
+    (0.55,-2.45) rectangle (2.4,-1.55);
+  % Clean petals.
+  \draw[vizteal,line width=1.2pt,rounded corners=3pt,fill=vizteal!35]
+    (2.62,-4.4) rectangle (4.38,-3.6);
+  \draw[vizteal,line width=1.2pt,rounded corners=3pt]
+    (0.62,-5.4) rectangle (2.38,-4.6);
+  \draw[vizteal,line width=1.2pt,rounded corners=3pt]
+    (3.62,-2.4) rectangle (5.38,-1.6);
+  \node[font=\footnotesize] at (3,0.9) {(b) make one clean petal true};
+\end{scope}
+\begin{scope}[shift={(0.4,-8.3)},font=\footnotesize]
+  \fill[vizblue] (0.05,0.55) rectangle (0.55,0.05);
+  \node[anchor=west] at (0.8,0.2) {free coordinate, one per block};
+  \draw[vizorange,line width=1.3pt] (0.3,-0.9) circle (0.24);
+  \node[anchor=west] at (0.8,-0.9) {variable of a support $S$};
+  \begin{scope}[xshift=7.6cm]
+  \draw[vizteal,line width=1.2pt,rounded corners=3pt,fill=vizteal!35]
+    (0,0.55) rectangle (1.2,-0.15);
+  \node[anchor=west] at (1.4,0.2) {clean petal, fixed true};
+  \draw[vizteal,line width=1.2pt,rounded corners=3pt]
+    (0,-0.55) rectangle (1.2,-1.25);
+  \node[anchor=west] at (1.4,-0.9) {clean petal};
+  \fill[pattern=north east lines,pattern color=gray!70]
+    (0,-1.65) rectangle (1.2,-2.35);
+  \draw[gray!60!black,dashed,line width=1pt,rounded corners=3pt]
+    (0,-1.65) rectangle (1.2,-2.35);
+  \node[anchor=west] at (1.4,-2.0) {petal that meets a free coordinate};
+  \end{scope}
+\end{scope}
+\end{tikzpicture}
+\caption{One restriction round for parity, drawn with $b=5$ blocks and
+$t=2$. Each column is a block of $b$ coordinates. (a)
+Lemma~\ref{lem:block} picks one free coordinate in each block, so that every
+support meets fewer than $t$ free coordinates. Here the support $S$ meets one
+free coordinate. (b) The petals of one compression are disjoint, and a petal
+that meets a free coordinate is not clean. Lemma~\ref{lem:petal} fixes the
+other coordinates so that one clean petal is fully true. This makes the
+compression exact on the subcube of free coordinates.}
+\label{fig:round}
+\end{figure}
+
 Use Lemma~\ref{lem:block} with $m=m_{j-1}$ and $b=m_j$ to choose the next
-$b$ free coordinates. Its initial score is at most $n^K B^t$.
-By~\eqref{eq:roots} and eventual logarithmic domination this is strictly
-below $b^t$ for sufficiently large $n$. In particular, every final-family
-support and every compression's petal union meets the chosen free
-coordinates in at most $t-1$ positions.
+$b$ free coordinates. The initial score in that lemma is at most $n^K B^t$.
+For sufficiently large $n$, this score is strictly below $b^t$
+by~\eqref{eq:roots}, because powers of $L$ are eventually smaller than
+powers of $n$. As a result, the support of every final family meets the
+chosen free coordinates in at most $t-1$ positions. The same holds for the
+union of the petals of every compression.
 
-At any compression, at most $t-1$ of the $P$ nonempty disjoint petals
-can meet the free coordinates. There are therefore at least
-$P-(t-1)\ge Qu$ clean petals. Take the first $Qu$ of them and make a
-request whose alternatives prescribe the signs of their literals. Within
-that request the supports are disjoint and involve only coordinates about
-to be fixed. There are at most $n^K<2^u$ requests.
-Lemma~\ref{lem:petal}, with alphabet size two, simultaneously satisfies
-each request. It assigns all remaining active coordinates that were not
-selected as free. Already assigned variables remain unchanged.
+At any compression, at most $t-1$ of the $P$ nonempty disjoint petals can
+meet the free coordinates. So at least $P-(t-1)\ge Qu$ petals are
+\emph{clean}, which means that they avoid the free coordinates. Take the
+first $Qu$ clean petals and make one request. Each alternative of the request
+prescribes the signs of the literals in one of these petals. Within the
+request, the supports are disjoint, and they involve only coordinates that
+are about to be fixed. There are at most $n^K<2^u$ requests.
+Lemma~\ref{lem:petal}, applied with two colors, gives an assignment that
+satisfies every request at once. This assignment fixes all remaining active
+coordinates that were not selected as free. Variables that were already
+assigned keep their values.
 
-On any completion of the new restriction, every compression preserves
-the raw family's value by the observation after Lemma~\ref{lem:link}.
-One removed petal is now fully true. Induct along the compression log
-(or reverse it), using the fixed input completion. The final family depends
-on fewer than $t$ of the new free coordinates. Compute its truth table by
-enumerating its at most $2^{t-1}$ rows and evaluating the final terms.
-Complement the table for AND gates. The old gate tables are further
-restricted and their supports cannot increase. Thus the layer invariant
-is preserved, including gates accessed through skip connections.
+Fix any completion of the new restriction. In each compression, one removed
+petal is now fully true. So, by the observation after Lemma~\ref{lem:link},
+every compression preserves the value of the raw family. Induct along the
+compression log in either direction, using the fixed completion. The final
+family depends on fewer than $t$ of the new free coordinates. Compute its
+truth table by enumerating its at most $2^{t-1}$ rows and evaluating the
+final terms. For AND gates, complement the table. The tables of older gates
+are restricted further, and their supports cannot grow. Thus the layer
+invariant is preserved, including for gates that are reached through skip
+connections.
 
 \subsection{Final counterexample}
-After at most $d$ rounds, the output depends on at most $w$ remaining
-free coordinates, and at least $m_d>w$ remain free. A source output is
-already represented by its table. Choose one free coordinate absent from
-the output support. Complete the restriction by setting all free coordinates
-to zero, then make a second completion by flipping the selected coordinate.
-The circuit outputs agree by the invariant, while the parity bits differ.
-Evaluate both and return one with unequal circuit and parity values.
-Restriction composition and completion are represented explicitly. This
-proves the ordinary algorithmic assertion in Theorem~\ref{thm:par}.
-The proof uses exact equality on the restricted subcube.
+After at most $d$ rounds, the output depends on at most $w$ of the remaining
+free coordinates, and at least $m_d>w$ coordinates remain free. An output
+that is a source is already represented by its table. Choose one free
+coordinate that is not in the support of the output. Complete the
+restriction by setting all free coordinates to zero. Then make a second
+completion by flipping the selected coordinate. By the invariant, the circuit
+gives the same output on both completions, while the values of $\parity_n$
+differ. Evaluate both completions, and return one on which the circuit output
+differs from $\parity_n$. The composition of restrictions and the completions
+are represented explicitly. This proves the ordinary algorithmic assertion in
+Theorem~\ref{thm:par}. The proof uses exact equality on the restricted
+subcube.
 
 \begin{corollary}[Fixed modulus]\label{cor:mod}
-For each fixed $q\ge2$ the same construction yields a \PV{} proof of
-fixed-polynomial \AC{} lower bounds for $\modq$, where $\modq(x)=1$ iff
-the sum of the bits is divisible by $q$.
+Fix $q\ge2$, and let $\modq(x)=1$ if and only if the sum of the bits of $x$
+is divisible by $q$. Then the same construction gives a \PV{} proof of
+fixed-polynomial lower bounds for $\modq$ against \AC{} circuits.
 \end{corollary}
 \begin{proof}
 Raise the standard threshold until at least $q-1$ free coordinates lie
-outside the output support. Starting with the zero completion, successively
-set zero through $q-1$ of these coordinates to one. The resulting $q$
-sums attain every residue modulo $q$, whereas the circuit output is
-unchanged. A scan returns a disagreement. Since $q$ is fixed, the modular
-check and the finite residue argument use polynomial-time operations
-and a fixed finite verification.
+outside the support of the output. Start with the zero completion. For
+$i=0,1,\ldots,q-1$, set the first $i$ of these coordinates to one. The
+resulting $q$ sums take every residue modulo $q$, while the circuit output
+stays the same. A scan then returns a completion on which the circuit and
+$\modq$ disagree. Since $q$ is fixed, the modular check uses polynomial-time
+operations. The argument about residues needs only a fixed finite
+verification.
 \end{proof}
 
 \section{Explicit two-sided tests for monotone clique}\label{sec:clique}
-Fix $k\ge3$. The variables of a monotone circuit are the edge bits of
-simple undirected graphs on $[n]$. A vertex set of size at most $r=k-1$
-denotes the conjunction of all its internal edges. Normalize singleton sets
-to the empty set, whose conjunction is true. An empty family is false.
-For a set of size at least two, truth on a graph consisting solely of a
-clique $K$ is equivalent to containment in $K$. This also holds for the
+Fix $k\ge3$. The variables of a monotone circuit are the edge bits of simple
+undirected graphs on $[n]$. A vertex set of size at most $r=k-1$ denotes the
+conjunction of all edges inside it. Singleton sets are normalized to the
+empty set, whose conjunction is true. An empty family is false. Let a graph
+consist only of a clique $K$. Then a set of size at least two is true on this
+graph if and only if it is contained in $K$. The same holds for the
 normalized empty term.
 
-We use two types of tests.
+We use two types of test graphs.
 \begin{enumerate}[label=(\roman*)]
-\item \emph{Positive.} Choose one vertex from each of $k$ successive
-disjoint blocks of size $b=\lfloor n/k\rfloor$ and keep exactly the clique
-edges among these vertices.
-\item \emph{Negative.} Assign $q=k-1$ colors to all vertices and include
-exactly the edges between different colors. Every such graph has no
-$k$-clique. A term is true precisely when its vertices have distinct
-colors (it is rainbow).
+\item A \textbf{positive test} chooses one vertex from each of $k$ successive
+disjoint blocks of size $b=\lfloor n/k\rfloor$. Its edges are exactly the
+edges among these $k$ vertices, so the graph is a single $k$-clique.
+\item A \textbf{negative test} assigns one of $q=k-1$ colors to each vertex.
+Its edges are exactly the pairs of vertices with different colors, so the
+graph has no $k$-clique. A term is true on this graph exactly when its
+vertices have distinct colors. Such a term is called \emph{rainbow}.
 \end{enumerate}
+Figure~\ref{fig:tests} shows both types of test graphs.
+
+\begin{figure}[tbp]
+\centering
+\begin{tikzpicture}[font=\small,
+  vtx/.style={circle,draw=gray!70,fill=white,line width=0.6pt,inner sep=0pt,
+    minimum size=6pt},
+  chosen/.style={circle,draw=vizblue!70!black,fill=vizblue,inner sep=0pt,
+    minimum size=7pt},
+  c1/.style={circle,draw=vizblue!70!black,fill=vizblue,inner sep=0pt,
+    minimum size=8pt},
+  c2/.style={rectangle,draw=vizorange!70!black,fill=vizorange,inner sep=0pt,
+    minimum size=7.5pt},
+  c3/.style={regular polygon,regular polygon sides=3,draw=vizteal!60!black,
+    fill=vizteal,inner sep=0pt,minimum size=10pt},
+]
+\begin{scope}
+  \foreach \x in {0,1,2,3}
+    \draw[gray!45,rounded corners=4pt]
+      (\x*1.25-0.32,0.35) rectangle (\x*1.25+0.32,-1.75);
+  \foreach \x in {0,1,2,3} \foreach \y in {0,1,2}
+    \node[vtx] (p\x\y) at (\x*1.25,-\y*0.7) {};
+  \foreach \x/\y in {0/1,1/0,2/2,3/1} \node[chosen] (q\x) at (\x*1.25,-\y*0.7) {};
+  \draw[vizblue,line width=1.1pt]
+    (q0)--(q1) (q0)--(q2) (q1)--(q2) (q1)--(q3) (q2)--(q3);
+  \draw[vizblue,line width=1.1pt]
+    (q0) .. controls (0.6,1.45) and (3.15,1.45) .. (q3);
+  \node[font=\footnotesize] at (1.875,-2.35) {$k$ blocks of $b$ vertices};
+  \node[font=\footnotesize,align=center] at (1.875,1.75)
+    {(a) positive test:\\ one $k$-clique};
+\end{scope}
+\begin{scope}[xshift=7.4cm,yshift=-0.55cm]
+  \node[c1] (a1) at (-0.45,0.9) {}; \node[c1] (a2) at (0.45,0.9) {};
+  \node[c2] (b1) at (-1.55,-0.75) {}; \node[c2] (b2) at (-0.95,-1.5) {};
+  \node[c3] (d1) at (1.55,-0.75) {}; \node[c3] (d2) at (0.95,-1.5) {};
+  \begin{scope}[on background layer]
+  \foreach \u in {a1,a2} \foreach \v in {b1,b2,d1,d2}
+    \draw[gray!55,line width=0.5pt] (\u)--(\v);
+  \foreach \u in {b1,b2} \foreach \v in {d1,d2}
+    \draw[gray!55,line width=0.5pt] (\u)--(\v);
+  \draw[ink,line width=1.8pt] (a2)--(b2)--(d1)--cycle;
+  \end{scope}
+  \node[font=\footnotesize,align=center] at (0,2.0)
+    {(b) negative test:\\ $k-1$ colors};
+  \node[font=\footnotesize,anchor=west] (rl) at (1.75,0.55) {rainbow term};
+  \draw[-{Stealth[length=4pt]},ink,thin]
+    (rl.west) to[bend right=20] ($(a2)!0.5!(d1)$);
+\end{scope}
+\end{tikzpicture}
+\caption{The two types of test graphs for $\clique_k$, drawn with $k=4$. (a)
+A positive test picks one vertex in each of $k$ blocks and joins these
+vertices into a single $k$-clique. Every other vertex is isolated. This test
+is used when the output family is empty. (b) A negative test colors the
+vertices with $k-1=3$ colors, shown as three shapes, and joins exactly the
+pairs with different colors. Any $k$ vertices repeat a color, so the graph
+has no $k$-clique. A term is true on this graph exactly when it is rainbow,
+like the highlighted triangle. This test is used when the output family is
+nonempty.}
+\label{fig:tests}
+\end{figure}
 
 \subsection{Parameters and gate logs}
 Put
@@ -491,320 +759,352 @@ Assume
 \begin{equation}\label{eq:clbudget}
  n\ge\max(2k,Q),\qquad sk^2 2^r A^k < b^k.
 \end{equation}
-For example take $n_k=\max(2k,Q)$ and
+For example, take $n_k=\max(2k,Q)$ and
 \[
  c_k=(2k)^k k^2 2^r\bigl(2r(2kQ+r)\bigr)^k.
 \]
-As $A\le 2r(2kQ+r)L$ and $b\ge n/(2k)$ in this range, the strict
-bound of Theorem~\ref{thm:clique} implies~\eqref{eq:clbudget}.
+In this range, $A\le 2r(2kQ+r)L$ and $b\ge n/(2k)$. So the strict bound in
+Theorem~\ref{thm:clique} implies~\eqref{eq:clbudget}.
 
-At each edge source use the corresponding two-point term. Constants use
-the empty family or the family containing the empty term. At each OR
-take the union of the two child families. At each AND form the union
-$S\cup T$ for every pair of child terms, discarding those of size above
-$r$. Deduplicate and apply Lemma~\ref{lem:link} in the unsigned case.
-Normalize singleton cores immediately but record their original vertex
-sets in the compression log. Record the AND pairs of union-size exactly
-$k$ (or their positions in the child lists). All families satisfy~\eqref{eq:link}
-and have at most $M$ terms. Each internal gate has at most $M^2$ raw
-terms because $2M\le M^2$, hence at most $M^2$ compressions.
-The shared-gate structure is never expanded into a formula.
+At each edge source, use the corresponding term with two vertices. A constant
+uses either the empty family or the family that contains the empty term. At
+each OR gate, take the union of the two child families. At each AND gate,
+form the union $S\cup T$ for every pair of child terms, and discard the
+unions of size above $r$. Remove duplicates, and apply Lemma~\ref{lem:link}
+in the unsigned case. Normalize singleton cores immediately, but record their
+original vertex sets in the compression log. Also record each pair at an AND
+gate whose union has size exactly $k$, either directly or by its positions in
+the child lists. All families satisfy~\eqref{eq:link} and have at most $M$
+terms. Each internal gate has at most $M^2$ raw terms because $2M\le M^2$, so
+it has at most $M^2$ compressions. The structure of shared gates is never
+expanded into a formula.
 
 \begin{lemma}[Bound on discarded positive tests]\label{lem:discard}
-At one AND gate, at most $k^2 2^r A^k$ ordered pairs of child terms have
-union-size exactly $k$.
+At one AND gate, at most $k^2 2^r A^k$ ordered pairs of child terms have a
+union of size exactly $k$.
 \end{lemma}
 \begin{proof}
-Fix the sizes $i=|S|$, $j=|T|$. There are at most $A^i$ choices for $S$.
-A contributing pair has intersection $U=S\cap T$ of size $i+j-k$,
-when this is a possible size. Enumerate at most $2^r$ subsets of $S$ of
-that size. The number of $T$ of size $j$ containing such a key is at most
-$A^{j-|U|}=A^{k-i}$ by the link invariant. This bounds the pairs by
-$2^r A^k$ for the two sizes and by $k^2 2^r A^k$ in all. The bound holds
-for ordered list positions, including cases in which different pairs share
-a union.
+Fix the sizes $i=|S|$ and $j=|T|$. There are at most $A^i$ choices for $S$.
+In a pair that contributes, the intersection $U=S\cap T$ has size $i+j-k$,
+when this size is possible. There are at most $2^r$ subsets of $S$ with that
+size. By the link invariant, at most $A^{j-|U|}=A^{k-i}$ terms $T$ of size $j$
+contain such a key. So there are at most $2^r A^k$ pairs for these two sizes,
+and at most $k^2 2^r A^k$ pairs in total. The bound counts ordered positions
+in the lists, so it also covers different pairs with the same union.
 \end{proof}
 
 \subsection{Positive branch and an unmarked transversal}
-If the output family is empty, mark the index of every recorded size-$k$
-union that is a transversal of the chosen $k$ blocks. A union marks at most
-one of the $b^k$ indices. Lemma~\ref{lem:discard} and~\eqref{eq:clbudget}
-ensure that fewer than $b^k$ are marked. Scan for an unmarked one and
-output its single-clique graph.
+Suppose that the output family is empty. Consider every recorded union of
+size $k$ that is a transversal of the chosen $k$ blocks, and mark its index.
+Each union marks at most one of the $b^k$ indices. By
+Lemma~\ref{lem:discard} and~\eqref{eq:clbudget}, fewer than $b^k$ indices are
+marked. Scan for an unmarked index, and output the graph that consists of its
+single clique.
 
-On this graph we induct in topological gate order that an actual true
-gate has a true term in its stored family. At an OR a true child provides
-a true raw term. At an AND two true child terms are contained in $K$,
-so their union is contained in $K$. If that union were discarded, it
-would equal $K$, marking the chosen index. Thus it survives the discard.
-Replacing terms by their core preserves the existence of a true term.
-A true removed term implies the core, including the case of singleton
-normalization. Deduplication also preserves truth. Sources have the
-required evaluation by definition. The actual output cannot be true
-since its family is empty, whereas the graph contains a $k$-clique.
+On this graph, we prove by induction in topological order that every gate
+that is actually true has a true term in its stored family. At an OR gate, a
+true child gives a true raw term. At an AND gate, two true child terms are
+contained in $K$, so their union is also contained in $K$. If that union were
+discarded, then it would equal $K$, and the index of $K$ would be marked.
+That index is unmarked, so the union is kept. Replacing terms by their core
+preserves the existence of a true term, because a true removed term implies
+the core. This includes the case of singleton normalization. Removing
+duplicates also preserves truth. Sources have the required values by
+definition. Since the output family is empty, the induction shows that the
+circuit output is false on this graph. The graph contains a $k$-clique, so
+the circuit errs on it.
 
 \subsection{Negative branch and simultaneous petal patterns}
-If the output family is nonempty, select one term $S^*$ and precolor its
-vertices with distinct colors. It is thus true on any resulting negative
-graph. At each recorded compression write the original chosen terms as
-$U\cup D_j$ with disjoint nonempty petals, and discard from consideration
-any petals meeting $S^*$. At most $r$ petals are lost, so at least
-$p=Qu$ of the $P$ petals remain. Select the first $p$ of them and order
-the vertices within each petal increasingly. All chosen petals at this
-compression have the same size $h$ since they come from one uniform link.
+Suppose that the output family is nonempty. Select one term $S^*$, and give
+its vertices distinct colors in advance. Then $S^*$ is true on any resulting
+negative graph. At each recorded compression, write the original chosen
+terms as $U\cup D_j$ with disjoint nonempty petals $D_j$. Ignore any petals
+that meet $S^*$, and call the remaining petals clean. At most $r$ petals are
+lost in this way, so at least $p=Qu$
+of the $P$ petals remain. Select the first $p$ of them, and order the
+vertices in each petal increasingly. All chosen petals at this compression
+have the same size $h$, because they come from one uniform link.
 
-For every word in $[q]^h$, make a request with the $p$ alternatives
-prescribing that word to the ordered vertices of one clean petal.
-There are at most $Q$ requests per compression. If the core is rainbow
-then at least $h$ colors are absent from the core, since $|U|+h\le r=q$.
-The request for a word of $h$ distinct absent colors therefore witnesses a
-rainbow removed term. This gives
+For every word in $[q]^h$, make one request. Each of its $p$ alternatives
+assigns that word to the ordered vertices of one of the $p$ clean petals. So
+each compression gives at most $Q$ requests. Suppose that the core is
+rainbow. Since $|U|+h\le r=q$, at least $h$ colors do not occur on the core.
+Consider the request for a word of $h$ distinct colors that are absent from
+the core. The alternative that is realized for this request gives a removed
+term that is rainbow. This gives
 \begin{equation}\label{eq:rainbow}
  U\text{ rainbow}\quad\Longrightarrow\quad
  U\cup D_j\text{ rainbow for some removed term}.
 \end{equation}
-The original singleton core, if any, is used in this implication.
-This is why the log retains it even after normalization.
+The implication uses the original singleton core, if there is one. For this
+reason, the log keeps the original core even after normalization.
 
-To apply Lemma~\ref{lem:petal}, check the number of requests. If $s=0$
-there are none. Otherwise~\eqref{eq:clbudget} implies $A<b$ and
+To apply Lemma~\ref{lem:petal}, we bound the number of requests. If $s=0$,
+there are no requests. Otherwise,~\eqref{eq:clbudget} implies that $A<b$ and
 \[
  \#\text{requests}\le QsM^2=Qsk^2 A^k A^{k-2}
  < Qb^k A^{k-2}\le n^{2k-1}<2^u.
 \]
-Here $Q\le n$, $A<b\le n$ and $n<2^L$. The integer score assigns all
-unreserved vertices. Build the negative graph by comparing colors. Its
-lack of a $k$-clique follows from the fixed finite fact that among $k=q+1$
-vertices some color repeats.
+Here $Q\le n$, $A<b\le n$ and $n<2^L$. The integer score of
+Lemma~\ref{lem:petal} then assigns colors to all unreserved vertices. Build
+the negative graph by comparing colors. The graph has no $k$-clique by a
+fixed finite fact: among $k=q+1$ vertices, some color repeats.
 
-Induct along the gates on this graph that a true stored family implies a
-true actual gate. Reverse each compression log. If a true term after a
-replacement is newly inserted, \eqref{eq:rainbow} supplies a true removed
-term. Otherwise an unchanged term suffices. Deduplication and singleton
-normalization preserve the appropriate value. A true raw OR term arises
-from a child. A true retained AND union implies truth of both component
-terms because each component is a subset of a rainbow set. The gate
-induction thus gives an accepting output on a graph without a $k$-clique.
-Together with the positive branch this proves the algorithmic assertion of
+On this graph, we prove by induction along the gates that a stored family
+with a true term implies that the actual gate is true. Each compression log
+is read in reverse. If a true term after a replacement is the newly inserted
+core, then~\eqref{eq:rainbow} gives a true removed term. Otherwise, the true
+term is unchanged, and it suffices. Removing duplicates and normalizing
+singletons preserve the relevant values. A true raw term at an OR gate comes
+from a child. At an AND gate, a true union that was kept implies that both
+component terms are true, because each component is a subset of a rainbow
+set. The output family contains $S^*$, which is true. So the induction shows
+that the circuit accepts this graph, which has no $k$-clique. Together with
+the positive branch, this proves the algorithmic assertion of
 Theorem~\ref{thm:clique}.
 
 \begin{proof}[Proof of Corollary~\ref{cor:clique}]
-For $k=\max(2,\ell)+1$, one has $k\ge\ell+1$. Choose the standard
-threshold so $c_kL^k<n$. Then $c_k sL^k<n^{\ell+1}\le n^k$ for
-$s\le n^\ell$. For unbounded fan-in, remove repeated references and
-replace a gate by a chain of binary gates. Empty and unary gates use
-constants and identities. A circuit of at most $n^\ell$ gates on
-$\binom n2$ sources has at most $n^\ell+\binom n2+2$ distinct references
-per gate. The binary size is at most $n^{\ell+\max(2,\ell)+1}$ for
-sufficiently large $n$. Applying the binary result at that exponent gives
-$k=\ell+\max(2,\ell)+2$. Section~\ref{sec:lean} gives the corresponding
-internal expansion bound.
+For $k=\max(2,\ell)+1$, we have $k\ge\ell+1$. Choose the standard threshold
+so that $c_kL^k<n$. Then $c_k sL^k<n^{\ell+1}\le n^k$ for $s\le n^\ell$. For
+unbounded fan-in, remove repeated references, and replace each gate by a
+chain of binary gates. Empty gates and unary gates are replaced by constants
+and identities. In a circuit with at most $n^\ell$ gates on $\binom n2$
+sources, each gate has at most $n^\ell+\binom n2+2$ distinct references. For
+sufficiently large $n$, the binary circuit then has size at most
+$n^{\ell+\max(2,\ell)+1}$. Applying the binary result with this exponent
+gives $k=\ell+\max(2,\ell)+2$. Section~\ref{sec:lean} gives the
+corresponding bound for the internal expansion.
 \end{proof}
 
 \section{Formalization in Cook's theory}\label{sec:formal}
-We describe the scans and invariants behind the first-order proofs.
-The Lean development uses Jeřábek's presentation of \PV{}
-\cite[Definitions 2.1 and 2.2]{Jerabek}. It proves the required statements
-in a fragment with open induction in the basic language and polynomial
-induction on atomic equalities and inequalities in the extended language.
-All fixed parameters are specialized before formalization. The following
-argument uses the paper's explicit lists. Section~\ref{sec:lean} describes
-how the checked proofs implement these invariants, including the alternative
-sparse selection argument.
+This section describes the scans and invariants that the first-order proofs
+use. The Lean development uses Jeřábek's presentation of
+\PV{}~\cite[Definitions 2.1 and 2.2]{Jerabek}. It proves the required
+statements in a fragment of this theory. The fragment has open induction in
+the basic language. It also has polynomial induction on atomic equalities and
+inequalities in the extended language. All fixed parameters are specialized
+before formalization. The argument in this section uses the explicit lists
+from Sections~\ref{sec:lemmas}--\ref{sec:clique}. Section~\ref{sec:lean}
+describes how the checked proofs implement these invariants, including the
+alternative argument for sparse selection.
 
 \subsection{A convention for bounded scans}
-We use a length-marked explicit-table convention. A state comprising at
-most $p(|x|)$ fields of at most $q(|x|)$ bits can be encoded by a
-polynomial-length word, for fixed polynomials $p,q$ and supplied data $x$.
-Choose its width before any update. A scan of at most a represented
-polynomial length $T$ is defined by bounded recursion on notation on a
-word of length $T$. The successor uses the prefix state and next index.
-Truncate at a fixed polynomial bound in the defining equations and prove
-the width invariant so truncation is inactive. After an early exit, copy
-the state unchanged. Multiple nested scans with fixed nesting depth are
-handled by proving the subsidiary open specification first.
+We represent data by explicit tables that are marked with their lengths. Fix
+polynomials $p$ and $q$ and supplied data $x$. A state with at most $p(|x|)$
+fields of at most $q(|x|)$ bits each can then be encoded by a word of
+polynomial length. Choose the width of this word before any update. Let $T$
+be a represented polynomial length. A scan of length at most $T$ is defined
+by bounded recursion on notation on a word of length $T$. Each step uses the
+state for the prefix and the next index. The defining equations truncate at a
+fixed polynomial bound. We prove the width invariant so that the truncation
+never takes effect. After an early exit, the state is copied unchanged. For
+nested scans with a fixed depth of nesting, we first prove the open
+specification of each inner scan.
 
-More precisely, if $F(y)$ is the state after $|y|$ iterations, $B$ the open
-input hypotheses, and $I$ the open state invariant, use induction on
-notation for
+Let $F(y)$ be the state after $|y|$ iterations, let $B$ be the open
+hypotheses on the input, and let $I$ be the open invariant on the state. The
+proof uses induction on notation for
 \[
  B\land |y|\le T\ \longrightarrow\ I(|y|,F(y)).
 \]
-The step at $y\ne0$ uses the defining update on the state for
-$\lfloor y/2\rfloor$. Quantification over all entries of a feasible table
-is implemented by an explicit conjunction flag. The flag for a prefix is
-initialized to true and updated by conjoining the row test. Its implication
-for any specified earlier index follows by the same scan induction, fixing
-that index as a parameter. A false flag can store an offending index.
-Similarly, membership scans maintain a first-hit index, and a positive count
-supplies a witness. Only already represented objects are enumerated.
+The step at $y\ne0$ applies the defining update to the state for
+$\lfloor y/2\rfloor$. A quantifier over all entries of a feasible table is
+implemented by an explicit flag for the conjunction. The flag for a prefix
+starts as true, and the test for each row is conjoined to it. The same scan
+induction shows that the flag implies the test at any specified earlier
+index, with that index fixed as a parameter. A false flag can store an index
+where the test fails. Similarly, a membership scan keeps the index of the
+first hit, and a positive count supplies a witness. Only objects that are
+already represented are enumerated.
 
-We repeatedly use two elementary scan identities.
+We repeatedly use two elementary identities about scans.
 \begin{itemize}
-\item Partial sums count flagged rows. Modifying one flag changes the total
-by at most one. Partitioning by a computed key gives the same count as
-the original list. Regrouping an explicit rectangular incidence table by rows
-or columns follows by induction on rows, adding the row's contribution to
-each column.
-\item Partial products multiply bounded integers, with bit bounds additive in
-factor bit widths. In a product, if only one factor depends on a new choice,
-distributivity pulls the other factors outside the sum over choices. The
-decomposition into prefix, factor and suffix is proved by the product
-recurrence. This avoids reasoning about a probability distribution on an
-exponentially large set.
+\item \textbf{Partial sums} count the flagged rows. Changing one flag changes
+the total by at most one. Partitioning the rows by a computed key gives the
+same total as the original list. An explicit rectangular table of incidences
+has the same total when it is summed by rows or by columns. This identity
+follows by induction on rows, where each row adds its contribution to each
+column.
+\item \textbf{Partial products} multiply bounded integers, and the bit width
+of a product is at most the sum of the bit widths of its factors. Suppose
+that only one factor of a product depends on a new choice. Then, by
+distributivity, the other factors can be moved outside the sum over choices.
+The product recurrence proves the split of a product into a prefix, one
+factor and a suffix. This argument avoids any reasoning about a probability
+distribution on an exponentially large set.
 \end{itemize}
-The formalization derives the algebraic laws of binary arithmetic and order
-used here. Finite support masks, recurrence indices and comparisons are
-explicit polynomial-time functions.
+The formalization derives the algebraic laws of binary arithmetic and of
+order that are used here. Masks for finite supports, indices for recurrences
+and comparisons are explicit polynomial-time functions.
 
 \subsection{Length arithmetic and parameter preparation}
-Because $n=|z|$, all lengths bounded by fixed powers of $n$ (and of $|C|$)
-can be realized by polynomial-time word construction, for example by
-concatenation, smash and truncation. Whenever $a^j$ has a variable exponent,
-the loop count $j$ is bounded by a supplied length and the output width is
-explicit. In Lemma~\ref{lem:petal}, $Q$ is a fixed constant, $p=Qu=O(L)$,
-and $Q^p$ has at most $1+p|Q|$ bits. In Lemma~\ref{lem:block}, $b^t$ has
-at most $1+t|b|$ bits and $t$ is fixed. The square root $b$ can be computed
-by scanning $[m+1]$ for the largest $b$ with $b^2\le m$, since $m\le n$ is
-a represented length. Its two defining inequalities follow from the scan.
+Since $n=|z|$, every length that is bounded by a fixed power of $n$ or of
+$|C|$ can be built by a polynomial-time construction of words. Examples are
+concatenation, smash and truncation. Whenever a power $a^j$ has a variable
+exponent, the number $j$ of loop steps is bounded by a supplied length, and
+the width of the output is explicit. In Lemma~\ref{lem:petal}, $Q$ is a fixed
+constant, $p=Qu=O(L)$, and $Q^p$ has at most $1+p|Q|$ bits. In
+Lemma~\ref{lem:block}, $t$ is fixed and $b^t$ has at most $1+t|b|$ bits.
+Since $m\le n$ is a represented length, the square root $b$ can be computed
+by scanning $[m+1]$ for the largest $b$ with $b^2\le m$. The two
+inequalities that define $b$ follow from the scan.
 
-For fixed $a,h\ge1$, the needed eventual bound $a(L+1)^h<n$ follows by
-choosing a standard $L_0$ such that
+Fix $a,h\ge1$. The eventual bound $a(L+1)^h<n$ that we need follows from a
+standard $L_0$ such that
 \[
  a(L_0+1)^h<2^{L_0-1},\qquad (j+2)^h\le2(j+1)^h\quad (j\ge L_0).
 \]
-The latter inequality follows by the fixed binomial expansion with a
-sufficiently large standard threshold. A length scan up to $L$ doubles the
-right side from the base to $2^{L-1}\le n$ and proves the strict inequality
-throughout. The powers of two here are generated with at most $L+1$ bits.
-This also proves variants with $n$ replaced by $n^h$ and positive constant
-factors cleared into the integer inequality. The fixed block inequality
-in Lemma~\ref{lem:petal} is a closed numerical check. Its $u$-fold product
-inequality follows by a multiplication scan. All parameter thresholds
-are finite standard constants. Selecting a sufficiently large one is an
-external step, followed by the indicated finite base check and induction.
-Input hypotheses are carried unchanged in each open invariant.
+The second inequality holds for a sufficiently large standard threshold, by
+the binomial expansion of the fixed power. A scan over lengths up to $L$
+doubles the right side, from the base case up to $2^{L-1}\le n$, and it
+proves the strict inequality at every step. The powers of two in this scan
+need at most $L+1$ bits. The same argument proves variants in which $n$ is
+replaced by $n^h$ and positive constant factors are cleared into the integer
+inequality. The fixed inequality $2(Q-1)^Q\le Q^Q$ in the proof of
+Lemma~\ref{lem:petal} is a closed numerical check. Its $u$-fold product
+follows by a scan of multiplications. All thresholds for parameters are
+finite standard constants. Choosing a sufficiently large threshold is a step
+outside the theory. The finite check of the base case and the induction
+follow that step. Each open invariant carries the input hypotheses
+unchanged.
 
 \subsection{Shared lemma audit}
-For Lemma~\ref{lem:link}, enumerate each present term's at most $2^w$
-subsets as potential link keys, counting membership separately at each
-position. A positive count yields a concrete containing term, so an alleged
-violated key has been tested. Scan for a key of maximal size among violations
-for its chosen size class. For an outside variable, both signed extensions
-of the chosen key have greater size and cannot be violated. If absent from
-the occurring keys the link count is zero. The greedy disjoint-petal scan
-stores selected positions and a witness of intersection in the union of
-selected supports for every skipped position (up to early success at $P$).
-If fewer than $P$ are chosen, mark the incidence table with rows indexed by
-used vertices and columns by terms of the violated link. Each column
-contains a mark since selected petals are nonempty as well. Each row has
-at most $2A^{h-1}$ marks by the larger link tests. Regrouping sums gives
-the contradiction of Lemma~\ref{lem:link}. The update removes $P$ distinct
-positions and inserts at most one term. For an initial raw list of length
-$J$, a loop of $J$ steps with exit flag suffices. After $i$ actual
-compressions, current length plus $i$ is at most $J$. The terminal-link
-flag is checked on the final list.
+For Lemma~\ref{lem:link}, enumerate the at most $2^w$ subsets of each present
+term as possible link keys, and count membership separately at each
+position. A positive count yields a concrete term that contains the key. So
+every key that is claimed to be violated has been tested. Among the
+violations for the chosen size class, scan for a key of maximal size. For a
+variable outside the chosen key, both signed extensions of the key have
+greater size, so they are not violated. If an extension does not occur among
+the keys, then its link count is zero. The greedy scan for disjoint petals
+stores the selected positions. For every skipped position, it also stores a
+witness that the residual support meets the union of the selected supports.
+The scan may stop early once it has selected $P$ petals.
 
-For Lemma~\ref{lem:block}, enumerate $t$ coordinates by nested loops,
-enforcing strictly increasing positions in a support and pairwise different
-block indices. For each event and prefix maintain a compatibility bit and
-count $j\le t$ of matched blocks. The sum identity for child scores is
-verified by a scan over events at the current block. The arithmetic equality
-holds in each of the three cases (incompatible, relevant, irrelevant).
-A minimum is a deterministic comparison scan over $b$ children. If no child
-were below the parent threshold the sum identity would be violated.
-Induct over blocks with invariant that chosen positions lie in their
-designated blocks and the score is below $b^t$. At completion, an asserted
-$t$-subset of selected coordinates in a support would have its explicit event
-index and score $b^t$, contrary to the invariant. The all-support check can
-therefore be built using a scan for selected positions in each support and
-a witness giving the first $t$ positions if the count is high.
+Suppose that fewer than $P$ petals are selected. Then mark an incidence
+table, with rows indexed by the used vertices and columns indexed by the
+terms of the violated link. Each column contains a mark, since the selected
+petals are also nonempty. By the link tests for larger keys, each row has at
+most $2A^{h-1}$ marks. Summing by rows and by columns then gives the
+contradiction in the proof of Lemma~\ref{lem:link}. The update removes $P$
+distinct positions and inserts at most one term. For an initial raw list of
+length $J$, a loop of $J$ steps with an exit flag suffices. After $i$ actual
+compressions, the current length plus $i$ is at most $J$. The flag for the
+final link invariant is checked on the final list.
 
-For Lemma~\ref{lem:petal}, scan each alternative for compatibility and
-its remaining coordinate count $d_T$. Its local score is one of a fixed
-finite set of integers. At a decision coordinate, the disjointness flag
-supplies at most one affected alternative per request. The local finite
-color cases prove the factor averaging identity, after which prefix and
-suffix products and partial sums establish the global identity. The open
-induction invariant tests the current score threshold and that every
-assigned coordinate has a permitted color (reserved coordinates are
-unchanged). On a complete assignment, scan every request for a realized
-alternative. A failed request would have every factor equal to $Q$, so its
-product is $Q^p$ by product induction. These steps give a hit index for
-each request if needed by subsequent scans.
+For Lemma~\ref{lem:block}, enumerate $t$ coordinates by nested loops. The
+loops require strictly increasing positions in a support and pairwise
+different block indices. For each event and prefix, keep a bit for
+compatibility and the number $j\le t$ of matched blocks. A scan over the
+events at the current block verifies the sum identity for the child scores.
+The arithmetic equality holds in each of three cases: the event is
+incompatible, the event involves the block, or the event does not involve
+the block. A minimum is found by a deterministic scan of comparisons over the
+$b$ children. If no child were below the threshold of the parent, then the
+sum identity would fail. Induct over the blocks with this invariant: the
+chosen positions lie in their designated blocks, and the score is below
+$b^t$. At completion, suppose that a support contains $t$ selected
+coordinates. That $t$-subset has an explicit event index and score $b^t$,
+which contradicts the invariant. The check over all supports can therefore
+use a scan for selected positions in each support. If the count is too high,
+a witness gives the first $t$ positions.
+
+For Lemma~\ref{lem:petal}, scan each alternative for compatibility and for
+the number $d_T$ of its remaining coordinates. The local score of an
+alternative is one of a fixed finite set of integers. At a coordinate that is
+being decided, the flag for disjointness gives at most one affected
+alternative in each request. A finite check over the colors proves the
+averaging identity for one factor. Products over prefixes and suffixes and
+partial sums then establish the global identity. The open invariant of the
+induction tests the current score threshold. It also tests that every
+assigned coordinate has an allowed color and that every reserved coordinate
+is unchanged. On a complete assignment, scan every request for a realized
+alternative. In a failed request, every factor would equal $Q$, so its
+product would be $Q^p$ by induction on the product. These steps give a hit
+index for each request, for use in later scans.
 
 \subsection{Parity audit of equivalence and sizes}
-Table widths are bounded by fixed polynomials in the lengths of $z,C$.
-After normalizing the circuit, gates and distinct wires have size polynomial
-in $n$ on the size hypotheses. In a layer the raw-term and compression counts
-are bounded by $n^K$ for sufficiently large $n$. Term width is constant $w$
-and each final family has at most $(w+1)A^w$ terms. The following conservative
-bounds illustrate the scan domains. Constants may depend on fixed $d,\ell$.
+The widths of tables are bounded by fixed polynomials in the lengths of $z$
+and $C$. Under the size hypotheses, the numbers of gates and of distinct
+wires in the normalized circuit are polynomial in $n$. For sufficiently large
+$n$, the number of raw terms and the number of compressions in a layer are
+each at most $n^K$. Terms have constant width $w$, and each final family has
+at most $(w+1)A^w$ terms. The scans range over domains with these
+conservative bounds, where constants may depend on the fixed values of $d$
+and $\ell$.
 
 \begin{center}\small
 \begin{tabularx}{0.96\linewidth}{@{}Xl@{}}
 \toprule
 Object & Bound\\
 \midrule
-Raw terms, compression records, supports per layer & $n^K$ each\\
-Final-family terms & $(w+1)A^w$\\
+Raw terms, compression records and supports per layer & $n^K$ each\\
+Terms in a final family & $(w+1)A^w$\\
 Variables per listed support & $B=C_{d,\ell}(L+1)^w$\\
-Enumerated block events & $n^K B^t$\\
-Block-event score bits & $1+t|b|+|n^K B^t|+1$\\
-Petal requests, alternatives per request & $n^K$, $Qu$\\
-Petal score bits & $O(Qu|Q|+|n^K|)$\\
-Stored truth-table rows per gate & $2^w$ (fixed)\\
-Composed restriction positions & $n$\\
+Enumerated events for blocks & $n^K B^t$\\
+Bits in the score for block events & $1+t|b|+|n^K B^t|+1$\\
+Petal requests, and alternatives per request & $n^K$ and $Qu$\\
+Bits in the score for petals & $O(Qu|Q|+|n^K|)$\\
+Stored rows of truth tables per gate & $2^w$, a fixed constant\\
+Positions in the composed restriction & $n$\\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-Gate logs can store all snapshots, a polynomial enlargement, or pointers
-and reconstruction indices. Select clean petals by marking those intersecting
-the selected free set. Because petals are variable-disjoint, each free variable
-spoils at most one petal per compression. An incidence sum therefore bounds
-their number by $t-1$. The clean count suffices to choose the required $Qu$.
-Checking signs uses the recorded original terms. Each selected petal has
-a hit index from the assignment procedure.
+The logs of the gates can store all snapshots, which enlarges them
+polynomially. Alternatively, they can store pointers and indices for
+reconstruction. To select clean petals, mark the petals that meet the
+selected set of free variables. Petals share no variables, so each free
+variable meets at most one petal in each compression. A sum of incidences
+therefore bounds the number of marked petals by $t-1$. The number of clean
+petals is then large enough to choose the required $Qu$ petals. The signs
+are checked against the recorded original terms. The assignment procedure
+gives each selected petal a hit index.
 
-A central logical detail is the preservation of evaluation. Fix an arbitrary
-explicit $n$-bit assignment $x$ and assume the open flag that $x$ extends
-the final restriction. Define the prefix gate flag expressing equality of
-the actual gate bit on $x$ with the corresponding represented value for all
-processed gates. Membership and position maps select the row of each older
-gate's table using the projection of $x$ to its support. Verify the constant
-truth-table rows and the gate's explicit input scan to establish that raw
-DNF truth agrees with the Boolean combination of earlier true or false child
-values. Each compression is exact for this particular $x$ because its successful
-clean petal is fully true under the recorded restriction.
+The proof must show that the represented tables preserve the evaluation of
+every gate. Fix an arbitrary explicit $n$-bit assignment $x$, and assume the
+open flag for the statement that $x$ extends the final restriction. Define a
+flag on prefixes of the list of gates. This flag holds when, for all
+processed gates, the actual gate bit on $x$ equals the corresponding
+represented value. Maps for membership and position select the row of each
+older gate's table, using the projection of $x$ to the support of that gate.
+Verify the rows of the constant truth tables and the explicit scan of the
+gate's inputs. This shows that the truth of the raw DNF agrees with the
+Boolean combination of the earlier child values. Each compression is exact
+for this particular $x$, because its successful clean petal is fully true
+under the recorded restriction.
 
-Verify the compression chain by open induction, then the final table lookup
-by computing its bounded row index. For an AND gate, complement on both sides.
-The union of restrictions extends all earlier restrictions, so $x$ is a
-completion at every earlier step. The prefix flag is preserved when a new
-table is appended, and old tables restricted further agree on this same $x$.
-A scan proof checks both source-gate cases and tables for constants.
-Generalize in the arbitrary $x$ after the induction. Instantiate the resulting
-formula at the two explicit final completions. The output support excludes
-the flipped coordinate. Parity differs by a direct bit-sum/modulo-two scan.
-For Corollary~\ref{cor:mod}, the constant-length list of completions realizes
-every residue, checked by a fixed finite calculation.
+Verify the chain of compressions by open induction. Then verify the lookup
+in the final table by computing its bounded row index. For an AND gate, take
+complements on both sides. The union of the restrictions extends every
+earlier restriction, so $x$ is a completion at every earlier step. The
+prefix flag is preserved when a new table is appended. Old tables that are
+restricted further still agree on the same $x$. A proof by scanning checks
+both cases of source gates and the tables for constants. After the
+induction, generalize over the arbitrary $x$. Then instantiate the resulting
+formula at the two explicit final completions. The support of the output
+does not contain the flipped coordinate. A direct scan that sums the bits
+modulo two shows that $\parity_n$ differs on the two completions. For
+Corollary~\ref{cor:mod}, the list of completions has constant length. A
+fixed finite calculation checks that this list realizes every residue.
 
 \subsection{Clique audit of the two one-sided implications}
-The key extra bound is Lemma~\ref{lem:discard}. For a fixed row $S$ and
-second term size $j$, assign every contributing second term to the intersection
-mask in $S$. The scan partitions the pairs exactly, and for each mask uses
-the proved link count at that key. Sum over the first rows and fixed size
-pairs. Represent transversal indices by $k$ base-$b$ digits. The maps between
-indices and vertices are inverse on the chosen blocks by the fixed positional
-expansion. A bit array of length $b^k$ starts all zero, and scanning discarded
-pairs marks at most one index at a time. The count of ones is at most
-$sk^2 2^r A^k$, so a first-zero scan must succeed. No weak pigeonhole
-principle on arbitrary numerical intervals is used.
+The main additional bound is Lemma~\ref{lem:discard}. Fix a row $S$ and a
+size $j$ for the second term. Assign every contributing second term to the
+mask of its intersection with $S$. The scan partitions the pairs exactly. For
+each mask, it uses the proved link count at that key. Then sum over the first
+rows and the fixed pairs of sizes. Represent the indices of transversals by
+$k$ digits in base $b$. By the fixed positional expansion, the maps between
+indices and vertices are inverse to each other on the chosen blocks. A bit
+array of length $b^k$ starts with all zeros, and the scan over discarded
+pairs marks at most one index at a time. The number of ones is at most
+$sk^2 2^r A^k$, so a scan for the first zero must succeed. The proof uses no
+weak pigeonhole principle on arbitrary numerical intervals.
 
-The gate-log construction records the referenced earlier rows, raw pairs
-or union, deduplication and replacement snapshots, original singleton cores,
-and final link flag. The following domains suffice.
+The gate logs record the referenced earlier rows and either the raw pairs or
+the union. They also record the snapshots after deduplication and after
+replacement, the original singleton cores, and the flag for the final link
+invariant. The scans range over domains with these bounds.
 
 \begin{center}\small
 \begin{tabularx}{0.96\linewidth}{@{}Xl@{}}
@@ -812,141 +1112,151 @@ and final link flag. The following domains suffice.
 Object & Bound\\
 \midrule
 Raw terms and intermediate snapshots per gate & $M^2$ and $M^2+1$\\
-Pairs tested, compression entries in entire log & $sM^2$ each\\
-Transversal marks and test tuples & $b^k$ and $n^k$\\
-Clean-petal requests and literal/color positions & $QsM^2$, $QsM^2pr$\\
-Constructed graph edge fields & $\binom n2$\\
+Tested pairs, and compression entries in the entire log & $sM^2$ each\\
+Marks on transversals, and tuples for tests & $b^k$ and $n^k$\\
+Requests for clean petals, and positions of literals or colors & $QsM^2$ and $QsM^2pr$\\
+Edge fields of the constructed graph & $\binom n2$\\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-These are polynomial in represented lengths because $k$ is fixed and the
-hypothesis bounds $s$. All field widths are polynomial as well. A prefix
-validity flag checks that a record agrees with referenced earlier rows and
-that every recorded replacement has the prescribed nonempty disjoint petals
-and final bound. In the positive branch compute actual gate bit $v_i$ and
-family bit $w_i$ on the constructed transversal graph, and induct on the
-conjunction over processed gates of $v_i\le w_i$. A true child family
-supplies an explicit first-true term index. At an AND a discarded true pair
-would mark the chosen index. All compression implications are proved on this
-graph via snapshot scans. An empty output family then forces rejection.
+These bounds are polynomial in the represented lengths, because $k$ is fixed
+and the hypothesis bounds $s$. All field widths are also polynomial. A
+validity flag on prefixes checks that each record agrees with the referenced
+earlier rows. It also checks that every recorded replacement has the
+prescribed nonempty disjoint petals and the final bound. In the positive
+branch, compute the actual gate bit $v_i$ and the family bit $w_i$ on the
+constructed transversal graph. Then induct on the conjunction of $v_i\le w_i$
+over the processed gates. A true child family supplies an explicit index of
+its first true term. At an AND gate, a discarded true pair would mark the
+chosen index. All implications for compressions are proved on this graph by
+scans over the snapshots. An empty output family then forces the circuit to
+reject.
 
-In the negative branch mark petal intersections with the reserved output
-term. Each reserved vertex contributes to at most one such petal in each
-compression by pairwise disjointness. This incidence bound certifies the
-clean count. The patterns for $h\le r$ are finite constant lists. Construct
-a missing-color word for a rainbow core by scanning the $q$ colors and
-selecting $h$ distinct absent colors. The matching request's realized
-alternative is explicitly found. This verifies~\eqref{eq:rainbow} on the
-computed graph. The reverse compression scan gives the local implication for
-a true term after a replacement. Original singleton cores are retained in
-the log. Use forward gate induction on the flag for $w_i\le v_i$. The chosen
-output term is true by the precoloring. Verify the absence of a clique by a
-$k$-tuple scan and the fixed finite fact about $q$ colors among $q+1$
-vertices. These steps concern only the specific constructed graph.
+In the negative branch, mark the petals that meet the reserved output term.
+The petals are pairwise disjoint, so each reserved vertex meets at most one
+petal in each compression. This bound on incidences proves the lower bound
+on the number of clean petals. For $h\le r$, the patterns form finite
+constant lists. For a rainbow core, construct a word of missing colors by
+scanning the $q$ colors and selecting $h$ distinct colors that are absent
+from the core. The realized alternative of the matching request is found
+explicitly. This verifies~\eqref{eq:rainbow} on the computed graph. A reverse
+scan over the compressions gives the local implication for a true term after
+a replacement. The log keeps the original singleton cores. Use forward
+induction over the gates on the flag for $w_i\le v_i$. The chosen output term
+is true because of the precoloring. A scan over $k$-tuples verifies that the
+graph has no $k$-clique, using the fixed finite fact about $q$ colors among
+$q+1$ vertices. These steps concern only the specific graph that was
+constructed.
 
 \subsection{From the scans to finite derivations}\label{sec:transfer}
-The encoded theory has symbols for composition and bounded recursion on
+The encoded theory has symbols for composition and for bounded recursion on
 notation. The defining equations for a recursive call are guarded by its
-bound. The width invariants justify the guards, so the proof does not
-prescribe values for failed guards. The internal arguments use a number
-sort for indices and a string sort for tables. The formalization constructs
-this interpretation in each model of the one-sorted fragment and checks
-that the compiled tests have the intended truth values. The named
-refuter statements are universal closures of these tests.
+bound. The width invariants justify the guards, so the proof never needs
+values for failed guards. The internal arguments use a sort of numbers for
+indices and a sort of strings for tables. The formalization constructs this
+two-sorted interpretation in each model of the one-sorted fragment. It then
+checks that the compiled tests have the intended truth values. The
+statements about the named refuters are universal closures of these tests.
 
-The final step uses a soundness and completeness theorem for the formalized
-first-order calculus. A valid sentence has a derivation, and induction on a
-derivation isolates finitely many axioms sufficient for it. This proves
-finite derivability for the stated encodings without a hardness assumption.
-Cook's propositional translation motivates the corresponding succinct
-Extended Frege proofs~\cite{Cook,Oliveira}. The Lean development stops at
-first-order derivability and makes no Extended Frege proof-size claim.
+The final step uses a theorem of soundness and completeness for the
+formalized first-order calculus. Every valid sentence has a derivation.
+Induction on a derivation then finds a finite set of axioms that is enough
+for that derivation. This proves finite derivability for the stated
+encodings without any hardness assumption. Cook's propositional translation
+relates such derivations to succinct proofs in Extended
+Frege~\cite{Cook,Oliveira}. The Lean development stops at first-order
+derivability. It makes no claim about the size of Extended Frege proofs.
 
 \section{A general local-error compilation framework}\label{sec:local}
-The two proofs share a method for turning explicit local constraints into a
-single counterexample. The selection argument uses conditional expectations.
-The additional requirement is to verify the data, scores and extraction map
-within the theory.
+The two proofs share one method, which turns explicit local constraints into
+a single counterexample. The selection argument uses conditional
+expectations. In addition, the data, the scores and the extraction map must
+be verified within the theory.
 
 \begin{proposition}[Modular criterion]\label{prop:script}
-Fix resource exponents and a target predicate with a feasible evaluator.
-Suppose a feasible record-construction algorithm, provably bounded in \PV{},
-yields a local-error list and a product-coordinate test space. Suppose
-further that
+Fix exponents for the resources and a target predicate with a feasible
+evaluator. Suppose that a feasible algorithm builds a record, and that \PV{}
+proves a bound on this algorithm. Suppose also that the record gives a list
+of local errors and a space of tests with product coordinates. Finally,
+suppose that the following three conditions hold.
 \begin{enumerate}[label=(\alph*)]
-\item the branch of the construction, if any, is determined from the record
-before the test choices,
-\item for that branch the bad-event list and estimators satisfy the verified
-hypotheses of Lemma~\ref{lem:score}, or consist of a fixed sequence of such
-selection stages, and
-\item a feasible extraction map from a completed choice to a certified
-disagreement is verified in \PV{} under the hypothesis that no listed
+\item If the construction branches, then the branch is determined by the
+record before the tests are chosen.
+\item For that branch, the list of bad events and the estimators satisfy the
+verified hypotheses of Lemma~\ref{lem:score}. Alternatively, they form a
+fixed sequence of such selection stages.
+\item A feasible extraction map sends a completed choice to a certified
+disagreement. \PV{} verifies this map under the hypothesis that no listed
 bad event occurs.
 \end{enumerate}
-Then there exists a deterministic feasible refuter whose universal
-correctness is provable in \PV{}.
+Then there is a deterministic feasible refuter, and \PV{} proves its
+universal correctness.
 \end{proposition}
 \begin{proof}
-Compute the record and choose the branch. Execute the bounded scan
-of Lemma~\ref{lem:score} with its open invariant, composing stages when
-necessary. The terminal score excludes each listed event. The explicit local
-flags establish the hypotheses of extraction. Compose the functions and
-their proven open specifications. This gives a metatheoretic recipe for
-producing a proof from the premises. Whether a given probabilistic argument
-admits such a record is a separate question.
+Compute the record and choose the branch. Run the bounded scan of
+Lemma~\ref{lem:score} with its open invariant, and compose the stages when
+necessary. The final score excludes every listed event. The explicit local
+flags establish the hypotheses of the extraction map. Compose the functions
+and their proven open specifications. This composition gives a metatheoretic
+recipe that produces a proof from the premises. Whether a given
+probabilistic argument has such a record is a separate question.
 \end{proof}
 
-For monotone clique, the empty-output branch uses direct exact counting of
-discarded transversals, and the nonempty branch uses disjoint alternatives
-within each petal request. For parity, the record consists of signed
-compressions. The first selector avoids dense intersections with small
-supports and the second satisfies clean petals. A layer then preserves a
-whole subcube. Both proofs avoid counting all completions of the original
-circuit. A small expected global error alone does not give a feasible
-pessimistic estimator.
+For monotone clique, the branch with an empty output counts the discarded
+transversals directly and exactly. The branch with a nonempty output uses
+disjoint alternatives within each petal request. For parity, the record
+consists of signed compressions. The first selector avoids dense
+intersections with small supports, and the second selector satisfies the
+clean petals. Each layer then preserves a whole subcube. Neither proof counts
+all completions of the original circuit. A small expected global error alone
+does not give a feasible pessimistic estimator.
 
-Two further sources of exact estimators merit study.
+Two other sources of exact estimators may be worth studying.
 \begin{itemize}
-\item For read-once combinations of local predicates on disjoint coordinate
-supports, products for conjunctions and weighted complements for negation
-give explicit conditional counts. The local table is feasible if the alphabet
-size raised to the support size is polynomially bounded.
-\item For overlapping local factors with an explicit variable-elimination
-order of bounded induced width, a fixed alphabet and width $O(\log n)$ give
-polynomial-size intermediate factor tables. Pin a prefix by unary delta
-factors, keep weights for unpinned coordinates, and eliminate a variable by
-summing the product of its incident factors. The parent count equals the
-weighted sum of the child counts. Changing one unary weight vector is linear
-through the elimination because the participating factors are consumed
-into a single new factor. A factor-table scan using distributivity and
-aligned elimination order checks this identity. Bit widths are bounded by
-the original factor bit budgets plus the logarithms of the eliminated
-alphabet sizes. A formal \PV{} library for these operations remains future
-work.
+\item \textbf{Read-once combinations} of local predicates on disjoint
+supports give explicit conditional counts. Products handle conjunctions, and
+weighted complements handle negations. The local table is feasible if the
+size of the alphabet, raised to the size of the support, is bounded by a
+polynomial.
+\item \textbf{Overlapping local factors} also give exact counts when they
+have an explicit order of variable elimination with bounded induced width.
+With a fixed alphabet and width $O(\log n)$, the intermediate tables of
+factors have polynomial size. Fix a prefix by unary delta factors, and keep
+weights for the coordinates that are not fixed. Eliminate a variable by
+summing the product of the factors that contain it. The parent count equals
+the weighted sum of the child counts. The count is linear in each unary
+weight vector, because elimination merges the participating factors into a
+single new factor. A scan over the factor tables checks this identity, using
+distributivity and an aligned order of elimination. The bit widths are
+bounded by the bit budgets of the original factors plus the logarithms of
+the sizes of the eliminated alphabets. A formal library in \PV{} for these
+operations is left for future work.
 \end{itemize}
-This suggests applications to approximation proofs with structured overlap
-beyond disjoint sunflowers. It supplies no estimator for general SAT or
-arbitrary $\mathsf{AC}^0[p]$ restrictions and implies no general
+These sources may apply to approximation proofs with structured overlap
+beyond disjoint sunflowers. They give no estimator for general SAT or for
+arbitrary $\mathsf{AC}^0[p]$ restrictions. They also imply no general
 derandomization result.
 
 \section{Lean formalization and reproducibility}\label{sec:lean}
-The Lean~4 proofs are available in the private repository
-\href{\repo}{\texttt{github.com/algoterranean/oliveira}}.
-Readers with access can inspect \href{\artifact}{the Lean sources}.
-The \codefile{OLIVEIRA.md}{statement guide},
-\codefile{PARITY.md}{parity guide} and
-\codefile{CORRESPONDENCE.md}{theory correspondence} document them.
+The Lean~4 proofs are in the public repository
+\href{\repo}{\texttt{github.com/algoterranean/oliveira}}, where readers can
+inspect \href{\artifact}{the Lean sources}. The sources are
+documented in three guides: the \codefile{OLIVEIRA.md}{statement guide}, the
+\codefile{PARITY.md}{parity guide} and the
+\codefile{CORRESPONDENCE.md}{theory correspondence}.
 
 \subsection{What the checked theorems say}
-The development separates correctness of a specific refuter from the
-lower bound it witnesses. In the first formulation a universal sentence
-checks the assignment or graph computed by a specified term. In the
-second, for each circuit satisfying the hypotheses, the sentence asks for
-an assignment or graph on which the circuit errs. This second formulation
-mentions neither a search algorithm nor a supplied computation trace.
-For clique the error test requires simplicity and disagreement on the
-same graph.
+The development states the correctness of a specific refuter separately from
+the lower bound that the refuter witnesses. In the first formulation, a
+universal sentence checks the assignment or graph that a specified term
+computes. In the second formulation, the sentence is an existential
+statement. For each circuit that satisfies the hypotheses, there is an
+assignment or graph on which the circuit errs. This second formulation
+contains no search algorithm and no supplied trace of a computation. For
+clique, the error test requires a simple graph on which the circuit
+disagrees with $\clique_k$. Each result in the paper corresponds to the Lean
+declarations in this table.
 
 \begin{center}
 \small
@@ -956,18 +1266,19 @@ Paper result & Lean declarations and their content\\
 \midrule
 Theorem~\ref{thm:par} &
 \decl{NamedRefuter}{Named.parity} gives a named refuter, a first-order
-derivation and polynomial machine bounds for the same threshold.\\[4pt]
+derivation and polynomial bounds on machine time and space for the same
+threshold.\\[4pt]
 Theorem~\ref{thm:clique} &
 \decl{JerabekProof}{Jerabek.explicit\_proof} proves the explicit size test.
 \decl{Constructor}{Encoding.feasible\_refuter} gives the polynomial-time
 construction on standard binary inputs.\\[4pt]
 Corollary~\ref{cor:clique} &
 \decl{Oliveira}{theorem44\_binary} and \decl{Oliveira}{theorem44}
-give the gate-count inequalities for binary and arbitrary finite
-fan-in, respectively.\\[4pt]
+give the inequalities on the number of gates for binary fan-in and for
+arbitrary finite fan-in, respectively.\\[4pt]
 Corollary~\ref{cor:mod} &
 \decl{NamedRefuter}{Named.modular} uses divisibility by a fixed $q\ge2$ as
-the target. The circuit basis remains AND, OR and NOT.\\[4pt]
+the target. The circuits still use AND, OR and NOT gates.\\[4pt]
 Proposition~\ref{prop:script} &
 \decl{LocalCompilation}{Script.derive} verifies the criterion for a fixed
 finite tree of records, branches, weighted scans and extraction terms.
@@ -977,78 +1288,88 @@ two-sorted theory.\\
 \end{tabularx}
 \end{center}
 
-The three summary results in \codefile{src/FeasibleLowerBounds/Oliveira.lean}{\texttt{Oliveira.lean}}
-belong to \texttt{FeasibleLowerBounds.\allowbreak Internal.\allowbreak Oliveira}. Each gives one standard
-threshold $N$ and proves three assertions at that same threshold.
+The three summary results are in
+\codefile{src/FeasibleLowerBounds/Oliveira.lean}{\texttt{Oliveira.lean}}, in
+the namespace
+\texttt{FeasibleLowerBounds.\allowbreak Internal.\allowbreak Oliveira}. Each
+of them gives one standard threshold $N$ and proves three assertions at that
+threshold.
 \begin{enumerate}
-\item The first-order lower-bound sentence has a derivation in the encoded
-\PV{}. A finite set of axioms of the smaller fragment suffices.
-\item In every model of this fragment, any correct circuit in the stated
-class at length $n\ge N$ has strictly more than $n^\ell$ gates. The
-represented length and circuit may be nonstandard.
-\item The same inequality holds for ordinary finite circuits. The proof
-interprets the sentence on natural numbers and proves that packing the
-circuit preserves its evaluation.
+\item The first-order sentence for the lower bound has a
+\textbf{derivation} in the encoded \PV{}. A finite set of axioms from the
+smaller fragment suffices for this derivation.
+\item In every \textbf{model of the fragment}, every correct circuit in the
+stated class at length $n\ge N$ has strictly more than $n^\ell$ gates. The
+represented length and the circuit may be nonstandard.
+\item The same inequality holds for \textbf{ordinary finite circuits}. The
+proof interprets the sentence on the natural numbers and shows that packing
+a circuit preserves its evaluation.
 \end{enumerate}
-The arithmetic statement and the numerical bound in models are equivalent
-by the three results in \codefile{src/FeasibleLowerBounds/OliveiraBounds.lean}{\texttt{OliveiraBounds.lean}}.
-The argument uses classical completeness to prove the existence of finite
-proofs. It does not export serialized Cook proof trees or bound their lengths.
+Three results in
+\codefile{src/FeasibleLowerBounds/OliveiraBounds.lean}{\texttt{OliveiraBounds.lean}}
+prove that the arithmetic statement is equivalent to the numerical bound in
+models. The argument uses classical completeness to prove that finite proofs
+exist. It does not export serialized proof trees in \PV{}, and it gives no
+bound on their length.
 
 \subsection{How the implementations compare}\label{sec:variants}
-\paragraph{Parity.}
-The named refuter checks the depth of all wires. The lower-bound theorem
-\decl{Oliveira}{theorem43} assumes the depth bound only at the output.
-A sequential evaluator computes the original gate equations, including
-deeper unused gates. A signed network contracts each chain of NOT gates
-to an endpoint and a polarity. After $2d+1$ rounds its answers agree with
-the sequential evaluator on every wire of AND/OR depth at most $d$.
-The proof of \decl{OliveiraCone}{Cone.agrees} masks both traces to those wires
-and uses open induction on prefixes. This comparison is why the
-existential lower bound needs no depth test on unused gates.
+For \textbf{parity}, the named refuter checks the depth of all wires. The
+lower-bound theorem \decl{Oliveira}{theorem43} assumes the depth bound only
+at the output. To connect the two, a sequential evaluator computes the
+original gate equations, including those of deeper unused gates. A signed
+network contracts each chain of NOT gates to an endpoint and a polarity.
+After $2d+1$ rounds, the values of the network agree with the sequential
+evaluator on every wire of AND/OR depth at most $d$. The proof of
+\decl{OliveiraCone}{Cone.agrees} restricts both traces to those wires and
+uses open induction on prefixes. Because of this comparison, the existential
+lower bound needs no depth test on unused gates.
 
-The internal sparse selector uses a different score from
-Lemma~\ref{lem:block}. For a support with $h$ hits and $m$ positions still
-available, put $j=\min(h,t)$ and charge $b^j m^{t-j}$. If $H$ supports
-each have size at most $B$, the initial budget is $HB^t<b^t$, as in
-Section~\ref{sec:parity}. A support with $t$ hits costs $b^t$. The
-\decl{BlockProof}{Sparse.proof} argument bounds the sum of the $b$
-successor costs by $b$ times the current cost. A minimum-cost successor
-therefore preserves the strict bound without enumerating $t$-tuples.
+The internal sparse selector uses a different score from the one in
+Lemma~\ref{lem:block}. For a support with $h$ hits and $m$ positions that are
+still available, put $j=\min(h,t)$ and charge $b^j m^{t-j}$. If each of $H$
+supports has size at most $B$, then the initial budget is $HB^t<b^t$, as in
+Section~\ref{sec:parity}. A support with $t$ hits costs $b^t$. The argument
+in \decl{BlockProof}{Sparse.proof} bounds the sum of the $b$ successor costs
+by $b$ times the current cost. So a successor of minimum cost preserves the
+strict bound, and no $t$-tuples need to be enumerated.
 
-The \decl{TermCertificate}{Certificate.verified} result includes a
-polynomial-time generator and an independent checker for an assignment
-and gate trace. The checker tests the original equations and the mismatch.
-It does not rerun the restriction search. The separate executable reference
-implementation also checks compression logs. The machine bounds concern
-the certified generator and trace checker under the all-wire convention.
+The result \decl{TermCertificate}{Certificate.verified} includes a
+polynomial-time generator and an independent checker for an assignment and a
+gate trace. The checker tests the original gate equations and the mismatch.
+It does not run the restriction search again. A separate executable
+implementation, used as a reference, also checks the compression logs. The
+machine bounds apply to the certified generator and to the trace checker,
+under the convention in which every wire has bounded depth.
 
-\paragraph{Clique.}
-The paper uses one link bound for signed and unsigned terms.
-In the unsigned case each additional vertex has just one extension.
-The \codefile{src/FeasibleLowerBounds/Estimate.lean}{formal estimate} uses $A=rP$ in
-place of $2rP$ and hence permits a smaller $c_k$. The proof represents a
-simple graph by a symmetric $n$-by-$n$ bit matrix with zero diagonal.
-\decl{OliveiraBinary}{Chrono.output} verifies that reversing the indexing of
-the inductive binary circuit preserves every output on simple graphs.
+For \textbf{clique}, the paper uses one link bound for both signed and
+unsigned terms. In the unsigned case, each additional vertex has only one
+extension. So the
+\codefile{src/FeasibleLowerBounds/Estimate.lean}{formal estimate} uses $A=rP$
+in place of $2rP$, which allows a smaller $c_k$. The proof represents a
+simple graph by a symmetric $n$-by-$n$ bit matrix with a zero diagonal. The
+declaration \decl{OliveiraBinary}{Chrono.output} verifies that reversing the
+indexing of the inductive binary circuit preserves every output on simple
+graphs.
 
-For arbitrary finite fan-in the encoding of $s$ gates has one extra output
-row. Each row uses slots $0,\ldots,b$ with $b\le n^2+s+2$. This suffices
-for distinct addresses of all edge pins, constants and earlier gates.
-Unused slots receive the neutral constant, including for empty AND and
-OR gates. The binary expansion uses $(s+1)(b+1)$ gates. For $n\ge10$
-and $s\le n^\ell$ the \decl{WideSize}{Wide.size\_bound} estimate gives
+For arbitrary finite fan-in, the encoding of $s$ gates has one extra row for
+the output. Each row uses slots $0,\ldots,b$ with $b\le n^2+s+2$. These slots
+are enough for distinct addresses of all edge pins, all constants and all
+earlier gates. Unused slots receive the neutral constant, and so do the
+slots of empty AND and OR gates. The binary expansion uses $(s+1)(b+1)$
+gates. For $n\ge10$ and $s\le n^\ell$, the estimate
+\decl{WideSize}{Wide.size\_bound} gives
 \[
  (s+1)(b+1)\le n^{\ell+\max(2,\ell)+1}.
 \]
-A row induction proves equivalence with direct universal and existential
-gate semantics even for nonstandard fan-in. This proves the second assertion
-of Corollary~\ref{cor:clique} in the encoded theory.
+An induction on rows proves that this expansion is equivalent to the direct
+universal and existential semantics of the gates, even for nonstandard
+fan-in. This proves the second assertion of Corollary~\ref{cor:clique} in the
+encoded theory.
 
 \subsection{Reproducing the checks}\label{sec:checks}
-The formalization uses Lean~4.37.0 and the repository's pinned Lake manifest.
-With repository access and the Lean toolchain manager installed, run
-the following commands.
+The formalization uses Lean~4.37.0 and the Lake manifest that is pinned in
+the repository. Readers who have installed Elan, the manager for Lean
+toolchains, can run these commands.
 \begin{quote}\small
 \begin{verbatim}
 git clone https://github.com/algoterranean/oliveira.git
@@ -1060,55 +1381,54 @@ lake env lean Smoke.lean
 lake env lean OliveiraSmoke.lean
 \end{verbatim}
 \end{quote}
-\codefile{Audit.lean}{\texttt{Audit.lean}} reports the
-axiom dependencies of 913 declarations. It rejects dependencies outside
-\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} for
-the three summary results. These are Lean dependencies. The axioms of
-the arithmetic object theory are separately specified in
+The file \codefile{Audit.lean}{\texttt{Audit.lean}} prints the axioms that
+each of 913 declarations depends on. For the three summary results, it
+rejects any dependency outside \texttt{propext}, \texttt{Classical.choice}
+and \texttt{Quot.sound}. These three are axioms of Lean itself. The axioms of
+the arithmetic object theory are specified separately in
 \codefile{src/FeasibleLowerBounds/JerabekTheory.lean}{\texttt{JerabekTheory.lean}}.
-The regression tests include corrupted logs, shared gates, NOT chains,
-a shallow output with a deeper unused gate, empty gates and a direct edge
-output. The asymptotic guarantees come from the proofs.
+The regression tests cover corrupted logs, shared gates, chains of NOT gates,
+a shallow output with a deeper unused gate, empty gates and an output that is
+an edge variable. The asymptotic guarantees come from the proofs, not from
+these tests.
 
 \subsection{Scope and remaining questions}
-External review can now compare the precise sentences, axiom transcription
-and circuit representations with the published conventions. The verified
-implementations need not choose the same counterexample as every algorithm
-described here. The proofs establish the stated disagreement properties.
-They leave open the cost of extracting explicit first-order proof trees,
-the size of their propositional translations and the extent to which the
-induction schemes can be weakened.
+Reviewers can now compare the precise sentences, the transcription of the
+axioms and the representations of circuits with the published conventions.
+The verified implementations need not choose the same counterexample as
+every algorithm in this paper. The proofs establish the stated disagreement
+properties. Three questions remain open: the cost of extracting explicit
+first-order proof trees, the size of their propositional translations, and
+how far the induction schemes can be weakened.
 
-A separate question is whether the sparse selector can retain more
-coordinates per round or use smaller compression logs. Extending the
-method to bounded-depth modular gates would require a new representation
-for large modular gates. Extending the clique method to nonmonotone
-circuits would require a replacement for the two one-sided gate inductions.
-The fixed-modulus target of Corollary~\ref{cor:mod} does not provide
-either extension.
+It is also open whether the sparse selector can keep more coordinates in
+each round or use smaller compression logs. Extending the method to circuits
+of bounded depth with modular gates would need a new representation for
+large modular gates. Extending the clique method to nonmonotone circuits
+would need a replacement for the two one-sided inductions over gates. The
+target with a fixed modulus in Corollary~\ref{cor:mod} gives neither
+extension.
 
 \section{Conclusion}
-The common step in the two constructions is to turn each compression
-into a finite list of local conditions that a deterministic selection
-procedure can satisfy simultaneously. For parity, the conditions preserve
-evaluation on a subcube large enough to flip the target. For clique, the
-branch at the output determines whether to find an unmarked transversal
-or to satisfy rainbow-petal requests. The Lean formalization connects
-these constructions to finite derivability in the encoded \PV{} and to
-the corresponding lower bounds on ordinary circuits. These results leave
-the general circuit and SAT questions, including independence of $\PP$
-versus $\NP$ from \PV{}, unresolved.
+Both constructions turn each compression into a finite list of local
+conditions, and a deterministic selection procedure satisfies all of these
+conditions at once. For parity, the conditions preserve evaluation on a
+subcube that is large enough to flip the target. For clique, the branch at
+the output determines whether the algorithm finds an unmarked transversal or
+satisfies requests for rainbow petals. The Lean formalization connects these
+constructions to finite derivability in the encoded \PV{}. It also connects
+them to the corresponding lower bounds on ordinary circuits. The questions
+for general circuits and for SAT remain open.
 
 \phantomsection
 \addcontentsline{toc}{section}{AI Disclosure}
 \section*{AI Disclosure}
 This work was done with substantial help from four AI systems: GPT-6.2
 and GPT-6.3 from OpenAI, and Claude Opus~5.5 and Claude Fable~5.2 from
-Anthropic. None of them is an author of this paper.
-
+Anthropic, with significant guidance provided by the author.
 Most of the mathematical work was done with GPT-6.2, GPT-6.3 and
 Claude Fable~5.2. Most of the Lean~4 formalization and of this manuscript
-was written with Claude Opus~5.5 and Claude Fable~5.2.
+was written with Claude Opus~5.5 and Claude Fable~5.2. 
 
 The main results are machine-checked. Lean~4 verifies formal versions of
 Theorems~\ref{thm:par} and~\ref{thm:clique} and
