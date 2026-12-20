@@ -14,6 +14,7 @@
 \definecolor{ink}{HTML}{184C78}
 \usepackage[colorlinks=true,allcolors=ink,bookmarksnumbered=true,
  pdftitle={Feasibly Constructive Circuit Lower Bounds in PV1: Parity and Monotone Clique via Deterministic Compression},
+ pdfauthor={Patrick Sullivan},
  pdfsubject={Circuit lower bounds, bounded arithmetic and Lean 4 formalization},
  pdfkeywords={PV1, parity, monotone clique, Lean, proof complexity}]{hyperref}
 \usepackage{bookmark}
@@ -54,7 +55,11 @@
 \vspace*{0.23in}
 {\LARGE Feasibly Constructive Circuit Lower Bounds in \PV:\\[4pt]
 Parity and Monotone Clique via Deterministic Compression\par}
-\vspace{13pt}
+\vspace{15pt}
+{\large Patrick Sullivan\par}
+\vspace{3pt}
+{\normalsize Scale\par}
+\vspace{11pt}
 {\normalsize Revised 20 December 2026\par}
 \vspace{6pt}
 {\small\href{\artifact}{Lean 4 proofs (access required)}\quad$\cdot$\quad
@@ -1093,6 +1098,29 @@ these constructions to finite derivability in the encoded \PV{} and to
 the corresponding lower bounds on ordinary circuits. These results leave
 the general circuit and SAT questions, including independence of $\PP$
 versus $\NP$ from \PV{}, unresolved.
+
+\phantomsection
+\addcontentsline{toc}{section}{AI Disclosure}
+\section*{AI Disclosure}
+This work was done with substantial help from four AI systems: GPT-6.2
+and GPT-6.3 from OpenAI, and Claude Opus~5.5 and Claude Fable~5.2 from
+Anthropic. None of them is an author of this paper.
+
+Most of the mathematical work was done with GPT-6.2, GPT-6.3 and
+Claude Fable~5.2. Most of the Lean~4 formalization and of this manuscript
+was written with Claude Opus~5.5 and Claude Fable~5.2.
+
+The main results are machine-checked. Lean~4 verifies formal versions of
+Theorems~\ref{thm:par} and~\ref{thm:clique} and
+Corollaries~\ref{cor:clique} and~\ref{cor:mod}. The audit in
+Section~\ref{sec:checks} confirms that the three summary results depend
+only on Lean's standard axioms. This check does not cover the informal
+proofs as written, or whether each formal statement matches its informal
+counterpart. Section~\ref{sec:lean} and the repository guides document
+that correspondence so that readers can check it.
+
+The author takes full responsibility for the content of this paper,
+including any errors.
 
 \clearpage
 \phantomsection
