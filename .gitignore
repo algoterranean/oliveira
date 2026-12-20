@@ -1,0 +1,10 @@
+/.lake/
+/build/
+.DS_Store
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.xdv
+*.synctex.gz
