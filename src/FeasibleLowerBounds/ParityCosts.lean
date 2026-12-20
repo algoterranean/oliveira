@@ -1,7 +1,7 @@
 module
 public import FeasibleLowerBounds.ParityRefuter
 
-/-! Sizes of the explicit scan domains, signed logs and both integer scores in §5.4. -/
+/-! Sizes of the explicit scan domains, signed logs and both integer scores in §6.4. -/
 
 @[expose] public section
 

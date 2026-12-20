@@ -2,7 +2,7 @@ module
 public import FeasibleLowerBounds.ParityLayer
 public import FeasibleLowerBounds.Bounds
 
-/-! §3.1 and §5.2. Constants are fixed outside the input. Thresholds follow from length domination and exact square-root inequalities. -/
+/-! §4.1 and §6.2. Constants are fixed outside the input. Thresholds follow from length domination and exact square-root inequalities. -/
 
 @[expose] public section
 

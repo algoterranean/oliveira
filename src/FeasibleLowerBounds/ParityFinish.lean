@@ -1,7 +1,7 @@
 module
 public import FeasibleLowerBounds.ParityBounds
 
-/-! §3.4. Two completions suffice even for MOD q. Select the number of extra ones using the initial residue. -/
+/-! §4.4. Two completions suffice even for MOD q. Select the number of extra ones using the initial residue. -/
 
 @[expose] public section
 

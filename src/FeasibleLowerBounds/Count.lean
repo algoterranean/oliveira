@@ -1,7 +1,7 @@
 module
 public import FeasibleLowerBounds.Loop
 
-/-! A concrete VPV counter for the row flags of Section 6. The index is a model number, not a Lean natural. -/
+/-! A concrete VPV counter for the row flags of §6.1. The index is a model number, not a Lean natural. -/
 
 @[expose] public section
 

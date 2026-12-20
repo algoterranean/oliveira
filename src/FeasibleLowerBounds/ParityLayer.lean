@@ -2,7 +2,7 @@ module
 public import FeasibleLowerBounds.ParityCircuit
 public import Mathlib.Data.Nat.Sqrt
 
-/-! §3.2–3.3. A single restriction for all gates at each depth. The two scores are computed on the complete list of logs. -/
+/-! §4.2–4.3. A single restriction for all gates at each depth. The two scores are computed on the complete list of logs. -/
 
 @[expose] public section
 

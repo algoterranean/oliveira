@@ -2,7 +2,7 @@ module
 public import FeasibleLowerBounds.ParityRefuter
 public import FeasibleLowerBounds.RefuterProof
 
-/-! Bounded square-root scans for §5.2 in every VPV model. -/
+/-! Bounded square-root scans for §6.2 in every VPV model. -/
 
 @[expose] public section
 

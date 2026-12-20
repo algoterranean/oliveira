@@ -16,7 +16,7 @@ The three summary theorems in [`FeasibleLowerBounds.Internal.Oliveira`](src/Feas
 | Oliveira 4.4 | `theorem44` | For arbitrary finite fan-in, monotone k-clique needs more than n^ℓ gates for k = ℓ + max(2, ℓ) + 2. |
 | Oliveira 4.4, binary | `theorem44_binary` | For binary monotone gates, k = max(2, ℓ) + 1 suffices. |
 
-See the [statement guide](OLIVEIRA.md) for conventions and prior work, the [parity guide](PARITY.md) for refuters and fixed-modulus targets, and the [theory correspondence](CORRESPONDENCE.md) for the exact axiom schemes and transfer. Section 7 of the paper maps its results to the verified declarations.
+See the [statement guide](OLIVEIRA.md) for conventions and prior work, the [parity guide](PARITY.md) for refuters and fixed-modulus targets, and the [theory correspondence](CORRESPONDENCE.md) for the exact axiom schemes and transfer. Section 8 of the paper maps its results to the verified declarations.
 
 ## Reproduce the Lean checks
 

@@ -1,7 +1,7 @@
 module
 public import FeasibleLowerBounds.SparseScore
 
-/-! Lemma 2.4. Blocks of positions in a sorted active set. No position in the tail is eligible. -/
+/-! Lemma 3.4. Blocks of positions in a sorted active set. No position in the tail is eligible. -/
 
 @[expose] public section
 

@@ -2,7 +2,7 @@ module
 public import FeasibleLowerBounds.Select
 public import FeasibleLowerBounds.Coloring
 
-/-! §5. Removing petals that touch the reserved vertices and compiling all core requests. -/
+/-! §5.3. Removing petals that touch the reserved vertices and compiling all core requests. -/
 
 @[expose] public section
 

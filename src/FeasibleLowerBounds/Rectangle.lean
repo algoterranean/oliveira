@@ -160,7 +160,7 @@ theorem covered
     exact ⟨hi,he⟩
   exact Count.positive_of_hit M hi hm
 
-/-- Section 6. Each column has a mark and each row has at most A marks. -/
+/-- §6.3. Each column has a mark and each row has at most A marks. -/
 theorem cover (A : M.Num)
     (rows : ∀ i, M.lt i C → M.le (Count.total M (line M false T w w i) w) A)
     (cols : ∀ j, M.lt j w → ∃ i, M.lt i C ∧ M.bit T (Link.coord M w i j)) :

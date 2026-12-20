@@ -89,7 +89,7 @@ theorem verify (d ℓ a : ℕ) (invert : Bool) (ha : 2 ≤ a) :
 theorem parity (d ℓ : ℕ) : ∃ N b : ℕ, Verified d ℓ 2 true N b :=
   verify d ℓ 2 true (by decide)
 
-/-- Corollary 3.1. The target is divisibility by the fixed modulus. -/
+/-- Corollary 4.1. The target is divisibility by the fixed modulus. -/
 theorem modular (d ℓ a : ℕ) (ha : 2 ≤ a) : ∃ N b : ℕ, Verified d ℓ a false N b :=
   verify d ℓ a false ha
 

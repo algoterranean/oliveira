@@ -2,7 +2,7 @@ module
 public import FeasibleLowerBounds.Circuit
 public import Mathlib.Data.Fintype.BigOperators
 
-/-! §§4–5. Transversal counting and extraction of a misclassified graph from the gate table. -/
+/-! §5 and §6.5. Transversal counting and extraction of a misclassified graph from the gate table. -/
 
 @[expose] public section
 

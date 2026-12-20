@@ -1,7 +1,7 @@
 module
 public import FeasibleLowerBounds.WeightedLoop
 
-/-! §3.4 in arbitrary models. An internal weight increased by the right standard offset changes the MOD answer. -/
+/-! §4.4 in arbitrary models. An internal weight increased by the right standard offset changes the MOD answer. -/
 
 @[expose] public section
 

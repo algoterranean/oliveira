@@ -1,7 +1,7 @@
 module
 public import FeasibleLowerBounds.Algorithm
 
-/-! §6. Bounds on actual rows, occurrence lists, and integer widths for the materialized scans. -/
+/-! §6.5. Bounds on actual rows, occurrence lists, and integer widths for the materialized scans. -/
 
 @[expose] public section
 

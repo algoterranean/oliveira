@@ -9,7 +9,7 @@ public import Mathlib.Data.Nat.Size
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Positivity
 
-/-! §3. Uniform links, storage and exact-size AND losses. -/
+/-! §3.2 and §5.1. Uniform links, storage and exact-size AND losses. -/
 
 @[expose] public section
 

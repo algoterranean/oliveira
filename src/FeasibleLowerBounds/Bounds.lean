@@ -3,7 +3,7 @@ public import FeasibleLowerBounds.Refuter
 public import CslibFrontier.Foundations.Data.Nat.PolynomialBound.Exponential
 public import CslibFrontier.Foundations.Data.Nat.PolynomialBound.Closure
 
-/-! §2 and §5. Explicit constants for the gate and request counts. -/
+/-! §5.1 and §5.3. Explicit constants for the gate and request counts. -/
 
 @[expose] public section
 

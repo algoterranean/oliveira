@@ -4,7 +4,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import FeasibleLowerBounds.Coloring
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 
-/-! §2.1. Finite weighted selection with natural-number estimators. All prefixes can be represented by an arbitrary explicit state. -/
+/-! §3.1. Finite weighted selection with natural-number estimators. All prefixes can be represented by an arbitrary explicit state. -/
 
 @[expose] public section
 

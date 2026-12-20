@@ -1,7 +1,7 @@
 module
 public import FeasibleLowerBounds.ParityFinish
 
-/-! Theorem 1.1 and Corollary 3.1, standard-model correctness. The length marker is a list so leading zeroes are preserved. -/
+/-! Theorem 1.1 and Corollary 4.1, standard-model correctness. The length marker is a list so leading zeroes are preserved. -/
 
 @[expose] public section
 

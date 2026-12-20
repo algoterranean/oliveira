@@ -2,7 +2,7 @@ module
 public import FeasibleLowerBounds.SignedCompression
 public import FeasibleLowerBounds.SparseBlocks
 
-/-! §3.3. Extract clean signed alternatives from the compression logs and fix all remaining active positions. -/
+/-! §4.3. Extract clean signed alternatives from the compression logs and fix all remaining active positions. -/
 
 @[expose] public section
 

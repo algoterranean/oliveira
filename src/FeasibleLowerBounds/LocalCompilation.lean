@@ -1,7 +1,7 @@
 module
 public import FeasibleLowerBounds.WeightedLoop
 
-/-! Proposition 6.1. Compile a fixed finite tree of records, branch tests, weighted scans and extraction terms. -/
+/-! Proposition 7.1. Compile a fixed finite tree of records, branch tests, weighted scans and extraction terms. -/
 
 @[expose] public section
 

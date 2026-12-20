@@ -1,7 +1,7 @@
 module
 public import FeasibleLowerBounds.BlockLoop
 
-/-! Lemma 2.4 in the one-sorted theory. The number of supports, block size and support width bound are all inputs. -/
+/-! Lemma 3.4 in the one-sorted theory. The number of supports, block size and support width bound are all inputs. -/
 
 @[expose] public section
 

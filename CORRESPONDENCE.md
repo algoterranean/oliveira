@@ -17,7 +17,7 @@ sets lost at each gate lets the algorithm find a missed clique. On the
 negative side the algorithm precolors an output term and satisfies many
 color requests at once. An integer score can only decrease or stay fixed
 as colors are chosen. This produces a false acceptance on a colorable graph.
-See §§4 and 5 of the manuscript.
+See §§5 and 6 of the manuscript.
 
 The [lower-bound sentences](OLIVEIRA.md) remove the selector from
 the statement and also cover arbitrary finite fan-in. The latter uses

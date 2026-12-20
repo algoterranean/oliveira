@@ -1,7 +1,7 @@
 module
 public import FeasibleLowerBounds.Select
 
-/-! Lemma 2.3. Signed links use the original literal keys and disjointness after projection to variables. -/
+/-! Lemma 3.3. Signed links use the original literal keys and disjointness after projection to variables. -/
 
 @[expose] public section
 

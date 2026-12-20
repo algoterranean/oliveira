@@ -2,7 +2,7 @@ module
 public import FeasibleLowerBounds.ExactScores
 public import Mathlib.Data.Nat.Choose.Bounds
 
-/-! §2.3. Avoid all listed partial block assignments with an integer score. -/
+/-! §3.3. Avoid all listed partial block assignments with an integer score. -/
 
 @[expose] public section
 

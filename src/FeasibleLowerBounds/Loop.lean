@@ -1,7 +1,7 @@
 module
 public import FeasibleLowerBounds.Substitution
 
-/-! Section 6. Induction with an explicit state term in every model of two-sorted VPV. -/
+/-! §6.1. Induction with an explicit state term in every model of two-sorted VPV. -/
 
 @[expose] public section
 

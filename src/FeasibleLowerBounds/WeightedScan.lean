@@ -1,7 +1,7 @@
 module
 public import FeasibleLowerBounds.ParityDerivation
 
-/-! Lemma 2.1 in the internal arithmetic. Weights and child estimators are arbitrary number terms with represented caps. The alphabet may be nonstandard. -/
+/-! Lemma 3.1 in the internal arithmetic. Weights and child estimators are arbitrary number terms with represented caps. The alphabet may be nonstandard. -/
 
 @[expose] public section
 

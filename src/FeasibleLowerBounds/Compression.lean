@@ -1,7 +1,7 @@
 module
 public import FeasibleLowerBounds.Links
 
-/-! §3. A maximal violating link supplies disjoint petals by a bounded greedy scan. -/
+/-! Lemma 3.3, unsigned case. A maximal violating link supplies disjoint petals by a bounded greedy scan. -/
 
 @[expose] public section
 
