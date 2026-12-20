@@ -1,6 +1,6 @@
 name = "oliveira"
 version = "0.1.0"
-defaultTargets = ["Paper4"]
+defaultTargets = ["FeasibleLowerBounds"]
 
 [[require]]
 name = "cslib-frontier"
@@ -8,4 +8,5 @@ git = "https://github.com/cslib-community/cslib-frontier.git"
 rev = "1e4bcb30415dea45b425c312ac264677369a52ea"
 
 [[lean_lib]]
-name = "Paper4"
+name = "FeasibleLowerBounds"
+srcDir = "src"

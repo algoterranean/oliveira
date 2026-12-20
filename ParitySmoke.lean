@@ -1,5 +1,5 @@
-import Paper4.ParityNormalize
-open Paper4 Paper4.Parity
+import FeasibleLowerBounds.ParityNormalize
+open FeasibleLowerBounds FeasibleLowerBounds.Parity
 namespace ParitySmoke
 open Signed DAG
 
@@ -62,7 +62,7 @@ def trail := Trace.emit two 16 1 1 2
 
 -- Full binary verification and strict rejection of extra or missing bits.
 namespace Encoded
-open Paper4.Parity.Binary
+open FeasibleLowerBounds.Parity.Binary
 def c := Codec.circuit.put wide
 def t := Codec.trace.put ⟨[certRow],saved⟩
 #guard Binary.check 16 1 1 1 2 true c t

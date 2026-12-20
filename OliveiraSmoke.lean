@@ -1,6 +1,6 @@
-import Paper4.Oliveira
+import FeasibleLowerBounds.Oliveira
 
-open Paper4 Paper4.Internal.Oliveira
+open FeasibleLowerBounds FeasibleLowerBounds.Internal.Oliveira
 namespace OliveiraSmoke
 
 -- One counted layer at the output, two on an unused wire.

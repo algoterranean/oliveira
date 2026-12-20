@@ -19,10 +19,10 @@
 \usepackage{bookmark}
 \urlstyle{same}
 \newcommand{\repo}{https://github.com/algoterranean/oliveira}
-\newcommand{\revision}{8d2d798f7241821d78632ccac63b634cf2b376d3}
-\newcommand{\artifact}{\repo/tree/\revision}
-\newcommand{\codefile}[2]{\href{\repo/blob/\revision/#1}{#2}}
-\newcommand{\decl}[2]{\codefile{Paper4/#1.lean}{\texttt{#2}}}
+\newcommand{\branch}{main}
+\newcommand{\artifact}{\repo/tree/\branch/src/FeasibleLowerBounds}
+\newcommand{\codefile}[2]{\href{\repo/blob/\branch/#1}{#2}}
+\newcommand{\decl}[2]{\codefile{src/FeasibleLowerBounds/#1.lean}{\texttt{#2}}}
 \newcommand{\PV}{\ensuremath{\mathrm{PV}_1}}
 \newcommand{\AC}{\ensuremath{\mathsf{AC}^0}}
 \newcommand{\parity}{\mathsf{PARITY}}
@@ -58,8 +58,7 @@ Parity and Monotone Clique via Deterministic Compression\par}
 {\normalsize Revised 20 December 2026\par}
 \vspace{6pt}
 {\small\href{\artifact}{Lean 4 proofs (access required)}\quad$\cdot$\quad
-\href{\repo}{\texttt{github.com/algoterranean/oliveira}}\quad$\cdot$\quad
-\href{\repo/commit/\revision}{\texttt{8d2d798f}}\par}
+\href{\repo}{\texttt{github.com/algoterranean/oliveira}}\par}
 \end{center}
 
 \begin{abstract}
@@ -929,10 +928,10 @@ derandomization result.
 \section{Lean formalization and reproducibility}\label{sec:lean}
 The Lean~4 proofs are available in the private repository
 \href{\repo}{\texttt{github.com/algoterranean/oliveira}}.
-Readers with access can inspect \href{\artifact}{the Lean sources at
-commit \texttt{8d2d798f}}. The \codefile{OLIVEIRA.md}{statement guide},
+Readers with access can inspect \href{\artifact}{the Lean sources}.
+The \codefile{OLIVEIRA.md}{statement guide},
 \codefile{PARITY.md}{parity guide} and
-\codefile{CORRESPONDENCE.md}{theory correspondence} document this revision.
+\codefile{CORRESPONDENCE.md}{theory correspondence} document them.
 
 \subsection{What the checked theorems say}
 The development separates correctness of a specific refuter from the
@@ -973,8 +972,8 @@ two-sorted theory.\\
 \end{tabularx}
 \end{center}
 
-The three summary results in \codefile{Paper4/Oliveira.lean}{\texttt{Oliveira.lean}}
-belong to \texttt{Paper4.Internal.Oliveira}. Each gives one standard
+The three summary results in \codefile{src/FeasibleLowerBounds/Oliveira.lean}{\texttt{Oliveira.lean}}
+belong to \texttt{FeasibleLowerBounds.\allowbreak Internal.\allowbreak Oliveira}. Each gives one standard
 threshold $N$ and proves three assertions at that same threshold.
 \begin{enumerate}
 \item The first-order lower-bound sentence has a derivation in the encoded
@@ -987,7 +986,7 @@ interprets the sentence on natural numbers and proves that packing the
 circuit preserves its evaluation.
 \end{enumerate}
 The arithmetic statement and the numerical bound in models are equivalent
-by the three results in \codefile{Paper4/OliveiraBounds.lean}{\texttt{OliveiraBounds.lean}}.
+by the three results in \codefile{src/FeasibleLowerBounds/OliveiraBounds.lean}{\texttt{OliveiraBounds.lean}}.
 The argument uses classical completeness to prove the existence of finite
 proofs. It does not export serialized Cook proof trees or bound their lengths.
 
@@ -1022,7 +1021,7 @@ the certified generator and trace checker under the all-wire convention.
 \paragraph{Clique.}
 The paper uses one link bound for signed and unsigned terms.
 In the unsigned case each additional vertex has just one extension.
-The \codefile{Paper4/Estimate.lean}{formal estimate} uses $A=rP$ in
+The \codefile{src/FeasibleLowerBounds/Estimate.lean}{formal estimate} uses $A=rP$ in
 place of $2rP$ and hence permits a smaller $c_k$. The proof represents a
 simple graph by a symmetric $n$-by-$n$ bit matrix with zero diagonal.
 \decl{OliveiraBinary}{Chrono.output} verifies that reversing the indexing of
@@ -1049,20 +1048,19 @@ the following commands.
 \begin{verbatim}
 git clone https://github.com/algoterranean/oliveira.git
 cd oliveira
-git checkout 8d2d798f7241821d78632ccac63b634cf2b376d3
-lake build Paper4
+lake build FeasibleLowerBounds
 lake env lean Audit.lean
 lake env lean ParitySmoke.lean
 lake env lean Smoke.lean
 lake env lean OliveiraSmoke.lean
 \end{verbatim}
 \end{quote}
-At this revision, \codefile{Audit.lean}{\texttt{Audit.lean}} reports the
+\codefile{Audit.lean}{\texttt{Audit.lean}} reports the
 axiom dependencies of 913 declarations. It rejects dependencies outside
 \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} for
 the three summary results. These are Lean dependencies. The axioms of
 the arithmetic object theory are separately specified in
-\codefile{Paper4/JerabekTheory.lean}{\texttt{JerabekTheory.lean}}.
+\codefile{src/FeasibleLowerBounds/JerabekTheory.lean}{\texttt{JerabekTheory.lean}}.
 The regression tests include corrupted logs, shared gates, NOT chains,
 a shallow output with a deeper unused gate, empty gates and a direct edge
 output. The asymptotic guarantees come from the proofs.

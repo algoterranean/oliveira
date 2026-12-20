@@ -8,8 +8,8 @@ at most n³ binary gates gets 4-CLIQUE wrong. More generally choose
 $k=\max(2,\ell)+1$ for each fixed $\ell\ge1$. The result is unconditional
 for the encoding below. It addresses [Oliveira's Open Problem 4.4](https://arxiv.org/pdf/2504.04416#page=14).
 
-There are two achievements here. The [standard construction](Paper4/Constructor.lean)
-finds the error in deterministic polynomial time. The [first-order result](Paper4/JerabekProof.lean)
+There are two achievements here. The [standard construction](src/FeasibleLowerBounds/Constructor.lean)
+finds the error in deterministic polynomial time. The [first-order result](src/FeasibleLowerBounds/JerabekProof.lean)
 puts a proof of correctness for the internal construction in weak arithmetic.
 [Müller and Pich, revised report, p. 54](https://eccc.weizmann.ac.il/report/2017/144/revision/1/download/#page=54)
 discuss both challenges. On the positive side a bound on the number of
@@ -29,8 +29,8 @@ to review of the formal statement, encodings and priority.
 
 ## What the transfer theorem says
 
-The namespace below is `Paper4.Internal.Word.Bootstrap.Jerabek`. The source
-judgment `Calculus.Provable` comes from `Paper4.Internal.Word.Bootstrap`.
+The namespace below is `FeasibleLowerBounds.Internal.Word.Bootstrap.Jerabek`. The source
+judgment `Calculus.Provable` comes from `FeasibleLowerBounds.Internal.Word.Bootstrap`.
 For any one-sorted program `t` of arity nine, we prove
 
 ```text
@@ -57,12 +57,12 @@ The signature and theory build without importing the refuter or its calculus.
 
 | Source | First-order transcription | File |
 | --- | --- | --- |
-| §2, basic language | Zero, successor, addition, multiplication, right shift, binary length, smash and the relation ≤. Equality is logical. | [JerabekLanguage](Paper4/JerabekLanguage.lean) |
-| Def. 2.1, basic axioms | The twelve displayed axioms, universally closed. The last has two conclusions under the same nonzero guard. | [JerabekTheory](Paper4/JerabekTheory.lean) |
-| Def. 2.1, IND | `Pred.Sharp` restricts terms to the basic language. A bound $x\le |t|$ uses a term in the outer context. The induction step goes from $x$ to $Sx$. | [JerabekFormula](Paper4/JerabekFormula.lean), [JerabekInduction](Paper4/JerabekInduction.lean) |
-| Def. 2.2, signature | `Symbol.name` names an arbitrary term in a finite context. `Symbol.recursion` takes the initial, even, odd and bound symbols. | [JerabekLanguage](Paper4/JerabekLanguage.lean) |
-| Def. 2.2, equations | Naming, unconditional output bound, guarded initial value and two guarded steps. Only the even step requires a nonzero predecessor. | [JerabekTheory](Paper4/JerabekTheory.lean), [JerabekRules](Paper4/JerabekRules.lean) |
-| Def. 2.2, PIND | `Pred.QF` allows the extended language, with no quantifiers. The induction step goes from the binary half of $x$ to $x$. | [JerabekInduction](Paper4/JerabekInduction.lean), [JerabekTheory](Paper4/JerabekTheory.lean) |
+| §2, basic language | Zero, successor, addition, multiplication, right shift, binary length, smash and the relation ≤. Equality is logical. | [JerabekLanguage](src/FeasibleLowerBounds/JerabekLanguage.lean) |
+| Def. 2.1, basic axioms | The twelve displayed axioms, universally closed. The last has two conclusions under the same nonzero guard. | [JerabekTheory](src/FeasibleLowerBounds/JerabekTheory.lean) |
+| Def. 2.1, IND | `Pred.Sharp` restricts terms to the basic language. A bound $x\le |t|$ uses a term in the outer context. The induction step goes from $x$ to $Sx$. | [JerabekFormula](src/FeasibleLowerBounds/JerabekFormula.lean), [JerabekInduction](src/FeasibleLowerBounds/JerabekInduction.lean) |
+| Def. 2.2, signature | `Symbol.name` names an arbitrary term in a finite context. `Symbol.recursion` takes the initial, even, odd and bound symbols. | [JerabekLanguage](src/FeasibleLowerBounds/JerabekLanguage.lean) |
+| Def. 2.2, equations | Naming, unconditional output bound, guarded initial value and two guarded steps. Only the even step requires a nonzero predecessor. | [JerabekTheory](src/FeasibleLowerBounds/JerabekTheory.lean), [JerabekRules](src/FeasibleLowerBounds/JerabekRules.lean) |
+| Def. 2.2, PIND | `Pred.QF` allows the extended language, with no quantifiers. The induction step goes from the binary half of $x$ to $x$. | [JerabekInduction](src/FeasibleLowerBounds/JerabekInduction.lean), [JerabekTheory](src/FeasibleLowerBounds/JerabekTheory.lean) |
 
 Implication and falsity generate the classical connectives. Sharply bounded
 existential quantification can be expressed by negating a bounded universal.
@@ -77,41 +77,41 @@ separation of the two theories.
 
 ## Why every model supplies the source assumptions
 
-1. [JerabekParameters](Paper4/JerabekParameters.lean) turns the parameters
+1. [JerabekParameters](src/FeasibleLowerBounds/JerabekParameters.lean) turns the parameters
    of a source induction predicate into a finite tuple of variables.
-   Their values may be nonstandard. [JerabekBase](Paper4/JerabekBase.lean)
+   Their values may be nonstandard. [JerabekBase](src/FeasibleLowerBounds/JerabekBase.lean)
    derives the elementary axioms and the required induction from sentences.
-2. [JerabekCompiler](Paper4/JerabekCompiler.lean) handles composition by
+2. [JerabekCompiler](src/FeasibleLowerBounds/JerabekCompiler.lean) handles composition by
    naming the outer term. Source recursion takes the index first. The
    published recursion takes the parameter vector first. The step translation
    converts $(\vec x,y,z)$ to $(y,z,\vec x)$ and the bound translation
    converts $(\vec x,y)$ to $(y,\vec x)$.
-3. [JerabekReduct](Paper4/JerabekReduct.lean) constructs `Presentation M`
+3. [JerabekReduct](src/FeasibleLowerBounds/JerabekReduct.lean) constructs `Presentation M`
    for each model of `Fragment`. Every step equation still has its bound
    premise. There is no assumption that a failed guard has a particular
    outcome. The two atomic PIND instances supply the source rule.
-4. [JerabekConsequence](Paper4/JerabekConsequence.lean) applies source
+4. [JerabekConsequence](src/FeasibleLowerBounds/JerabekConsequence.lean) applies source
    soundness to this interpretation. Thus each translated equation holds
    in every model of the indicated theory.
 
 ## From model validity to a finite proof
 
-[FirstOrderProof](Paper4/FirstOrderProof.lean) defines an inductive derivation
+[FirstOrderProof](src/FeasibleLowerBounds/FirstOrderProof.lean) defines an inductive derivation
 for an arbitrary first-order language and theory in the indicated universes.
 It uses theory leaves, equality and congruence, universal instantiation,
 Henkin counterexample terms, propositional tautologies and modus ponens.
 `Proves` asks for a derivation of a sentence. The tautology rule ranges over
 propositional valuations and cannot import first-order validity as a premise.
 
-[FirstOrderSound](Paper4/FirstOrderSound.lean) interprets the auxiliary terms
-by choosing counterexamples when they exist. [FirstOrderComplete](Paper4/FirstOrderComplete.lean)
+[FirstOrderSound](src/FeasibleLowerBounds/FirstOrderSound.lean) interprets the auxiliary terms
+by choosing counterexamples when they exist. [FirstOrderComplete](src/FeasibleLowerBounds/FirstOrderComplete.lean)
 constructs a model from the quotient of ground terms by equality in a
 consistent valuation. The truth lemma and propositional compactness give
 `FirstOrderProof.proof_iff`. The rule `Proves.support` isolates a finite set
 of theory sentences by induction on the proof.
 
-As a check against vacuity, [JerabekNat](Paper4/JerabekNat.lean) and
-[JerabekStandard](Paper4/JerabekStandard.lean) interpret the full theory on
+As a check against vacuity, [JerabekNat](src/FeasibleLowerBounds/JerabekNat.lean) and
+[JerabekStandard](src/FeasibleLowerBounds/JerabekStandard.lean) interpret the full theory on
 ordinary naturals. They use the minimum with the bound when necessary.
 `Standard.run_eq` proves agreement with the source numerical interpreter
 on every program. `consistent` and `zero_ne_one` rule out proofs of falsity
@@ -120,17 +120,17 @@ and of the translated zero-equals-one assertion.
 ## Reading the conclusion
 
 * `explicit_proof` applies to each $q=k-1\ge2$ with the explicit size test
-  $c_k s |n|^k<n^k$ and the threshold in [Estimate](Paper4/Estimate.lean).
+  $c_k s |n|^k<n^k$ and the threshold in [Estimate](src/FeasibleLowerBounds/Estimate.lean).
 * `oliveira` chooses one standard threshold $N$ for the finite proof and
   the guarantee in all models. The exponent is external. The length $n$ and
   circuit may be nonstandard. `fragment_finite` gives a finite subset of
   the restricted axioms sufficient for that exponent.
 * `powers_iff` and `explicit_iff` identify the two sentences on every input
-  tuple. [Inputs](Paper4/Inputs.lean) uses two length markers, the gate
+  tuple. [Inputs](src/FeasibleLowerBounds/Inputs.lean) uses two length markers, the gate
   tags, two wiring strings and two pairs of source masks and entries.
   Its `supply` and `read_eq` show that every internal board can be supplied.
-  [Board.error](Paper4/Board.lean) checks simplicity and disagreement on
-  the same output graph. [Graph](Paper4/Graph.lean) defines simplicity and
+  [Board.error](src/FeasibleLowerBounds/Board.lean) checks simplicity and disagreement on
+  the same output graph. [Graph](src/FeasibleLowerBounds/Graph.lean) defines simplicity and
   the clique predicate.
 
 The Lean argument proves existence of a finite derivation by classical
@@ -138,8 +138,8 @@ completeness. It gives no serialized Cook proof or proof-size bound. A
 human reader must still compare the transcription with the publication.
 The internal development uses a row-major matrix and framed unary wire
 addresses. The manuscript counts one graph bit for each unordered pair of distinct vertices.
-[WideSemantics](Paper4/WideSemantics.lean) proves the unbounded fan-in
-reduction even in nonstandard models. [OliveiraBinary](Paper4/OliveiraBinary.lean)
+[WideSemantics](src/FeasibleLowerBounds/WideSemantics.lean) proves the unbounded fan-in
+reduction even in nonstandard models. [OliveiraBinary](src/FeasibleLowerBounds/OliveiraBinary.lean)
 connects the inductive binary circuit to the internal board on every simple
 graph. A byte-level conversion between the manuscript and Lean encodings
 and equality of the two selectors on every input remain outside this proof.
@@ -149,8 +149,8 @@ and equality of the two selectors on every input remain outside this proof.
 Run from the repository root.
 
 ```sh
-lake build Paper4.JerabekTheory
-lake build Paper4
+lake build FeasibleLowerBounds.JerabekTheory
+lake build FeasibleLowerBounds
 lake env lean Audit.lean
 lake env lean Smoke.lean
 ```

@@ -1,5 +1,5 @@
-import Paper4.Constructor
-open Paper4
+import FeasibleLowerBounds.Constructor
+open FeasibleLowerBounds
 
 namespace Smoke
 def path : Circuit 9 1 :=
@@ -24,7 +24,7 @@ def starResult := select (star 29 le_rfl) 2 3 (by decide)
 -- A circuit that is identically true returns a coloring.
 def yes : Circuit 9 0 := ⟨.empty,.one⟩
 #guard !(refute 2 (by decide) yes).edge 0 1
-open Paper4.Encoding
+open FeasibleLowerBounds.Encoding
 def z := List.replicate 9 true
 def testWord := write path
 #guard mon (z,testWord)
